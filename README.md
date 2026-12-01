@@ -159,13 +159,13 @@ Copy `.env.example` to `.env` (done automatically by `setup.bat`):
 
 ## 12. Dataset & Sample Data Setup
 
-All sample documents in `data/samples/` (`Lecture_Notes_AI_Systems.png`, `Intake_Registration_Form.png`, `Sprint_Review_Minutes.jpg`, `Field_Inspection_Summary.pdf`) are synthetically generated locally via `services/sample_data.py`. See [data/README.md](data/README.md).
+The sample documents in `data/samples/` (`Handwritten_Notes_IAM_01.png`, `Handwritten_Meeting_IAM_02.jpg`, `Handwritten_Essay_IAM_03.png`, `Handwritten_Manuscript_IAM.pdf`) contain authentic human pen-on-paper handwritten scans sourced from the **IAM Handwriting Database** (`Teklia/IAM-line` test split). See [data/README.md](data/README.md) for attribution and details.
 
 ## 13. Example Usage
 
-1. Upload `Intake_Registration_Form.png` in **Workspace** with preset `Handwritten Notes` and mode `Handwriting Recognition`.
-2. Toggle **Original** vs **Processed** to verify deskew and adaptive thresholding.
-3. Click **Start Recognition** → open **Transcription Editor** → inspect extracted fields (`Name`, `Date`, `Phone`, `Email`) and export as `JSON`, `TXT`, `CSV`, `MD`, or `PDF`.
+1. Upload `Handwritten_Notes_IAM_01.png` (or any photo/PDF of handwritten notes) in **Workspace** with mode `Handwriting Recognition` and engine `Auto (TrOCR Handwriting + Tesseract Printed)`.
+2. Toggle **Original** vs **Processed** to verify deskew and contrast enhancement.
+3. Click **Start Recognition** → open **Transcription Editor** → review/edit the line-by-line TrOCR output side-by-side with the handwritten scan and export as `JSON`, `TXT`, `CSV`, `MD`, or `PDF`.
 
 ## 14. Testing Instructions & Status
 

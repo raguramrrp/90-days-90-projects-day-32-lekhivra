@@ -1,24 +1,25 @@
 # LEKHIVRA Sample Dataset Documentation
 
-## Origin & Generation
+## Origin & Attribution
 
-The sample files stored in `data/samples/` are **locally generated synthetic handwritten-style and printed test documents** produced deterministically by `services/sample_data.py` using Pillow (`Segoe Print` handwriting-style font on ruled paper texture with slight skew/noise) and ReportLab (multi-page PDF).
+The sample documents in `data/samples/` contain **authentic human pen-on-paper handwriting** sourced from the **IAM Handwriting Database** (`Teklia/IAM-line` test split via Hugging Face Datasets Server), plus a multi-page handwritten PDF compiled from those real handwritten pages.
 
-No private, copyrighted, or external third-party documents are included.
+- **Dataset:** IAM Handwriting Database (`Teklia/IAM-line` test split)
+- **Original Source:** Research Group on Computer Vision and Artificial Intelligence (FKI), University of Bern (non-commercial research / demonstration use)
 
 ## Included Files
 
-| Filename | Format | Pages | Category | Purpose |
+| Filename | Format | Pages | Category | Description |
 |---|---|---|---|---|
-| `Lecture_Notes_AI_Systems.png` | PNG | 1 | Academic Notes | Ruled-paper handwriting-style (`Segoe Print`) ML lecture note with email & phone |
-| `Intake_Registration_Form.png` | PNG | 1 | Forms | Cursive handwriting (`Segoe Script`) intake form with Applicant Name, Date, Phone, Email |
-| `Sprint_Review_Minutes.jpg` | JPG | 1 | Meeting Notes | Slightly skewed cursive (`Segoe Script`) meeting minutes for deskew & TrOCR testing |
-| `Field_Inspection_Summary.pdf` | PDF | 2 | Reports | Multi-page printed PDF report rendered via `pypdfium2` |
+| `Handwritten_Notes_IAM_01.png` | PNG | 1 | Academic Notes | 6 genuine human handwritten lines from IAM test split |
+| `Handwritten_Meeting_IAM_02.jpg` | JPG | 1 | Meeting Notes | 6 genuine human handwritten lines (multi-writer IAM scans) |
+| `Handwritten_Essay_IAM_03.png` | PNG | 1 | Letters | 6 genuine human handwritten lines from IAM test split |
+| `Handwritten_Manuscript_IAM.pdf` | PDF | 2 | Reports | 2-page PDF containing real scanned human handwritten pages |
 
-## Regeneration
+## Demo Loading
 
-Run:
+Click **View Demo** on the **Overview** page or run:
 
 ```powershell
-.\.venv\Scripts\python.exe -c "from services.sample_data import generate_sample_files; generate_sample_files()"
+.\.venv\Scripts\python.exe -c "from services.sample_data import load_demo_dataset; print(load_demo_dataset())"
 ```

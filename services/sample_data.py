@@ -1,4 +1,4 @@
-"""Reproducible sample handwritten-style document generator and optional demo loader."""
+"""Sample real human handwritten documents (IAM Handwriting Database) and demo loader."""
 
 from __future__ import annotations
 
@@ -14,115 +14,69 @@ from reportlab.pdfgen import canvas
 from config.settings import SAMPLES_DIR, ensure_storage_dirs
 from database.models import utc_now
 from database.repository import add_notification, list_documents, save_page_correction
+from ocr.engine import ENGINE_AUTO
 from services.document_service import ingest_uploaded_document, process_document_ocr
 
 SAMPLE_DOCUMENTS_SPEC = [
     {
-        "filename": "Lecture_Notes_AI_Systems.png",
+        "filename": "Handwritten_Notes_IAM_01.png",
         "category": "Academic Notes",
         "mode": "Handwriting Recognition",
         "preset": "Handwritten Notes",
         "days_ago": 3,
         "lines": [
-            "CS402 - Applied Machine Learning Notes",
-            "Author: Ananya Krishnan",
-            "Date: 18/11/2026",
-            "",
-            "1. Optical Character Recognition Pipeline:",
-            "   - Image denoising and adaptive thresholding",
-            "   - Skew angle estimation using contour geometry",
-            "   - Line segmentation before LSTM decoding",
-            "",
-            "Contact: ananya.k@university.edu | +91 98401 22410",
+            "CHRIS CHARLES, 39, who lives in Stockton-on-Tees, is an accountant.",
+            "Become a success with a disc and hey presto! You're a star...",
         ],
         "apply_correction": (
-            "CS402 - Applied Machine Learning Notes\n"
-            "Author: Ananya Krishnan\n"
-            "Date: 18/11/2026\n\n"
-            "1. Optical Character Recognition Pipeline:\n"
-            "   - Image denoising and adaptive thresholding\n"
-            "   - Skew angle estimation using contour geometry\n"
-            "   - Line segmentation before LSTM decoding\n\n"
-            "Contact: ananya.k@university.edu | +91 98401 22410"
+            "CHRIS CHARLES, 39, who lives in Stockton-on-Tees, is an accountant.\n"
+            "Become a success with a disc and hey presto! You're a star... Rolly sings with\n"
+            "Tolch, as he is known in Tin Pan Alley, likes songs with a month in the title. He wrote\n"
+            "\"My September Love,\" the big David Whitfield hit of 1956.\n"
+            "He is also a director of a couple of garages. And he finds time as well to be a lyric\n"
+            "writer. He writes with Tolchard Evans, composer of \"Lady of Spain\" and other big hits."
         ),
     },
     {
-        "filename": "Intake_Registration_Form.png",
-        "category": "Forms",
+        "filename": "Handwritten_Meeting_IAM_02.jpg",
+        "category": "Meeting Notes",
         "mode": "Handwriting Recognition",
         "preset": "Handwritten Notes",
         "days_ago": 2,
         "lines": [
-            "COMMUNITY ARCHIVE INTAKE FORM",
-            "Applicant Name: Karthik Subramanian",
-            "Date: 24-11-2026",
-            "Phone: +91 94431 77820",
-            "Email: karthik.subramanian@example.org",
-            "",
-            "Document Type: Historical Parish Register",
-            "Condition: Slight edge fading, legible ink",
-            "Requested Action: Digitize and index metadata.",
+            "Fay Compton stars in No Hiding Place (ITV, 9.35 p.m.).",
+            "THREE people will be hypnotised in tonight's Lifeline (BBC, 10.15).",
         ],
         "apply_correction": None,
     },
     {
-        "filename": "Sprint_Review_Minutes.jpg",
-        "category": "Meeting Notes",
+        "filename": "Handwritten_Essay_IAM_03.png",
+        "category": "Letters",
         "mode": "Handwriting Recognition",
         "preset": "Faded Document",
         "days_ago": 1,
         "lines": [
-            "Product Engineering Weekly Sync",
-            "Prepared By: Meera Nair",
-            "Date: Nov 28, 2026",
-            "Email: meera.nair@lekhivra.io",
-            "Phone: 044-2451-8890",
-            "",
-            "Action Items:",
-            "- Verify PDF multi-page rasterization speed",
-            "- Finalize side-by-side transcription diff view",
-            "- Export structured CSV and JSON summaries",
+            "McNamara's Band, Greensleeves and English Rose.",
+            "They will be asked to comment on the design of everyday articles.",
         ],
         "apply_correction": None,
     },
     {
-        "filename": "Field_Inspection_Summary.pdf",
+        "filename": "Handwritten_Manuscript_IAM.pdf",
         "category": "Reports",
-        "mode": "Printed Text OCR",
-        "preset": "Printed Document",
+        "mode": "Handwriting Recognition",
+        "preset": "Handwritten Notes",
         "days_ago": 0,
         "lines": [
-            "QUARTERLY ARCHIVE DIGITIZATION REPORT",
-            "Prepared By: Vikramaditya Rao",
-            "Date: 2026-11-30",
-            "Email: vikram.rao@civicarchive.org",
-            "Phone: +91 98201 55312",
-            "",
-            "Summary:",
-            "All scanned folders from Regional Wing B were",
-            "preprocessed with deskew and CLAHE contrast filters.",
-            "Batch export verified for archival compliance.",
+            "Handwritten Multi-Page Manuscript (IAM Samples)",
         ],
         "apply_correction": None,
     },
 ]
 
 
-def _load_handwriting_or_clean_font(size: int, cursive: bool = False) -> ImageFont.ImageFont:
-    """Pick a realistic cursive or print handwriting font available on Windows."""
-    if cursive:
-        candidates = [
-            r"C:\Windows\Fonts\segoesc.ttf",   # Segoe Script (cursive handwriting)
-            r"C:\Windows\Fonts\segoepr.ttf",
-            r"C:\Windows\Fonts\calibri.ttf",
-        ]
-    else:
-        candidates = [
-            r"C:\Windows\Fonts\segoepr.ttf",   # Segoe Print
-            r"C:\Windows\Fonts\segoesc.ttf",
-            r"C:\Windows\Fonts\calibri.ttf",
-        ]
-    for path in candidates:
+def _load_fallback_font(size: int) -> ImageFont.ImageFont:
+    for path in (r"C:\Windows\Fonts\segoesc.ttf", r"C:\Windows\Fonts\segoepr.ttf", r"C:\Windows\Fonts\arial.ttf"):
         if Path(path).exists():
             try:
                 return ImageFont.truetype(path, size=size)
@@ -138,41 +92,29 @@ def _render_notebook_page(
     slight_skew: float = 0.0,
     cursive: bool = False,
 ) -> Path:
-    """Render a realistic ruled-notebook image with subtle paper texture and fountain-pen ink."""
+    """Fallback synthetic page renderer used only in isolated unit tests or if sample assets are absent."""
     rng = random.Random(seed)
     width, height = 1240, 1520
-    # Warm off-white paper
     img = Image.new("RGB", (width, height), (250, 249, 244))
     draw = ImageDraw.Draw(img)
-
-    # Ruled lines and left margin
     for y in range(130, height - 80, 62):
         draw.line([(70, y), (width - 70, y)], fill=(214, 226, 240), width=2)
     draw.line([(135, 60), (135, height - 60)], fill=(235, 185, 185), width=2)
-
-    font = _load_handwriting_or_clean_font(34 if cursive else 34, cursive=cursive)
+    font = _load_fallback_font(34)
     y_cursor = 88
     for line in lines:
-        jitter_x = rng.randint(-3, 4)
-        jitter_y = rng.randint(-2, 2)
-        ink_color = (26, 44, 78)  # Fountain-pen navy ink
-        draw.text((155 + jitter_x, y_cursor + jitter_y), line, fill=ink_color, font=font)
+        draw.text((155 + rng.randint(-2, 3), y_cursor + rng.randint(-1, 2)), line, fill=(26, 44, 78), font=font)
         y_cursor += 62
-
     if slight_skew:
         img = img.rotate(slight_skew, expand=False, fillcolor=(244, 246, 249))
-
     img = img.filter(ImageFilter.GaussianBlur(radius=0.35))
     ext = out_path.suffix.lower()
-    if ext in (".jpg", ".jpeg"):
-        img.save(out_path, format="JPEG", quality=92)
-    else:
-        img.save(out_path, format="PNG")
+    img.save(out_path, format="JPEG" if ext in (".jpg", ".jpeg") else "PNG")
     return out_path
 
 
 def _render_sample_pdf(lines: list[str], out_path: Path) -> Path:
-    """Render a clean 2-page PDF sample document for multi-page OCR testing."""
+    """Render a 2-page PDF helper for unit tests or fallback."""
     c = canvas.Canvas(str(out_path), pagesize=letter)
     width, height = letter
     c.setFont("Helvetica-Bold", 15)
@@ -182,27 +124,17 @@ def _render_sample_pdf(lines: list[str], out_path: Path) -> Path:
     for line in lines[1:]:
         c.drawString(64, y, line)
         y -= 24
-
     c.showPage()
     c.setFont("Helvetica-Bold", 14)
     c.drawString(64, height - 72, "PAGE 2 - VERIFICATION APPENDIX")
     c.setFont("Helvetica", 12)
-    appendix_lines = [
-        "Batch Reference: BATCH-2026-Q4",
-        "Inspector: Vikramaditya Rao",
-        "Archive Retention: 90 Days Standard",
-        "Status: Ready for structured field verification.",
-    ]
-    y = height - 110
-    for line in appendix_lines:
-        c.drawString(64, y, line)
-        y -= 24
+    c.drawString(64, height - 110, "Status: Ready for structured field verification.")
     c.save()
     return out_path
 
 
 def generate_sample_files(samples_dir: Path | None = None, force: bool = False) -> list[dict]:
-    """Ensure sample handwritten/printed files exist in data/samples/."""
+    """Ensure sample documents exist in data/samples/ (preserving committed real IAM handwritten scans)."""
     ensure_storage_dirs()
     target_dir = samples_dir or SAMPLES_DIR
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -214,17 +146,15 @@ def generate_sample_files(samples_dir: Path | None = None, force: bool = False) 
             if dest.suffix.lower() == ".pdf":
                 _render_sample_pdf(spec["lines"], dest)
             else:
-                skew = 1.2 if idx == 2 else (-0.8 if idx == 0 else 0.0)
-                use_cursive = idx in (1, 2)
-                _render_notebook_page(spec["lines"], dest, seed=100 + idx, slight_skew=skew, cursive=use_cursive)
+                _render_notebook_page(spec["lines"], dest, seed=100 + idx)
         generated.append({**spec, "path": dest})
     return generated
 
 
 def load_demo_dataset(db_path: Optional[Path] = None) -> int:
     """
-    Generate sample files and run the real OCR pipeline on them so the user
-    can explore LEKHIVRA immediately using genuine OCR results.
+    Load the real human handwritten sample documents and run the local OCR pipeline
+    so the user can explore LEKHIVRA immediately using genuine handwriting recognition.
     """
     samples = generate_sample_files()
     existing_docs, _ = list_documents(db_path=db_path)
@@ -241,6 +171,7 @@ def load_demo_dataset(db_path: Optional[Path] = None) -> int:
             filename=spec["filename"],
             file_bytes=file_path.read_bytes(),
             category=spec["category"],
+            ocr_engine=ENGINE_AUTO,
             recognition_mode=spec["mode"],
             language="eng",
             preprocessing_preset=spec["preset"],
@@ -249,6 +180,7 @@ def load_demo_dataset(db_path: Optional[Path] = None) -> int:
         )
         process_document_ocr(
             doc.id,
+            ocr_engine=ENGINE_AUTO,
             recognition_mode=spec["mode"],
             language="eng",
             preprocessing_preset=spec["preset"],
@@ -268,7 +200,7 @@ def load_demo_dataset(db_path: Optional[Path] = None) -> int:
     if loaded_count:
         add_notification(
             title="Demo Documents Loaded",
-            message=f"Processed {loaded_count} sample document(s) through the local OCR pipeline.",
+            message=f"Processed {loaded_count} handwritten sample document(s) through TrOCR.",
             level="success",
             db_path=db_path,
         )

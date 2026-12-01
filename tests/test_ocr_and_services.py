@@ -69,35 +69,27 @@ def test_end_to_end_image_and_pdf_ocr(tmp_path: Path) -> None:
     fields = json.loads(processed.extracted_fields_json)
     assert "Email" in fields
 
-    # Verify OpenCV line segmentation on cursive handwriting sample
-    cursive_path = tmp_path / "cursive_note.png"
-    _render_notebook_page(
-        [
-            "Meeting Notes",
-            "Prepared By: Meera Nair",
-            "Email: meera.nair@lekhivra.io",
-        ],
-        cursive_path,
-        cursive=True,
-    )
+    # Verify OpenCV line segmentation and TrOCR on authentic human IAM handwriting
+    iam_sample = Path(__file__).resolve().parent.parent / "data" / "samples" / "Handwritten_Notes_IAM_01.png"
+    assert iam_sample.exists()
     from PIL import Image
 
-    with Image.open(cursive_path) as c_img:
-        seg_lines = segment_handwritten_lines(c_img)
-    assert len(seg_lines) >= 2
+    with Image.open(iam_sample) as iam_img:
+        seg_lines = segment_handwritten_lines(iam_img)
+    assert len(seg_lines) == 6
 
     if diag.get("trocr_available") and diag.get("trocr_cached"):
         hw_doc = ingest_uploaded_document(
-            filename="cursive_note.png",
-            file_bytes=cursive_path.read_bytes(),
-            category="Meeting Notes",
+            filename=iam_sample.name,
+            file_bytes=iam_sample.read_bytes(),
+            category="Academic Notes",
             ocr_engine=ENGINE_AUTO,
             recognition_mode="Handwriting Recognition",
             db_path=db_file,
         )
         hw_proc = process_document_ocr(hw_doc.id, ocr_engine=ENGINE_AUTO, db_path=db_file)
         assert hw_proc.status in ("Completed", "Completed with warnings")
-        assert len(hw_proc.ai_text.strip()) > 0
+        assert "accountant" in hw_proc.ai_text.lower() or "september" in hw_proc.ai_text.lower()
         remove_document_and_files(hw_doc.id, db_path=db_file)
 
     # Multi-page PDF ingestion & OCR
