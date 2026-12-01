@@ -32,19 +32,11 @@ LEKHIVRA solves this by combining **adaptive OpenCV document preprocessing**, **
 
 | Overview Dashboard | Document Workspace |
 |---|---|
-| ![LEKHIVRA Overview](screenshots/01_overview.png) | ![LEKHIVRA Workspace](screenshots/02_workspace.png) |
+| ![LEKHIVRA Overview](docs/screenshots/01_overview.png) | ![LEKHIVRA Workspace](docs/screenshots/02_workspace.png) |
 
-| Transcription Editor | Document Archive |
+| Transcription Editor | Document Analytics |
 |---|---|
-| ![LEKHIVRA Transcription](screenshots/03_transcription.png) | ![LEKHIVRA Archive](screenshots/04_archive.png) |
-
-| Batch Processing | Document Analytics |
-|---|---|
-| ![LEKHIVRA Batch](screenshots/05_batch_processing.png) | ![LEKHIVRA Analytics](screenshots/06_analytics.png) |
-
-| Settings | Mobile Responsive (390px) |
-|---|---|
-| ![LEKHIVRA Settings](screenshots/07_settings.png) | ![LEKHIVRA Mobile](screenshots/08_mobile_390px.png) |
+| ![LEKHIVRA Transcription](docs/screenshots/03_transcription.png) | ![LEKHIVRA Analytics](docs/screenshots/04_analytics.png) |
 
 ## 5. Architecture Overview
 

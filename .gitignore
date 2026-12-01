@@ -26,8 +26,9 @@ storage/*
 *.sqlite
 *.sqlite3
 
-# Screenshots (saved locally/separately in hidden capture mode, excluded from git)
+# Screenshots (raw captures excluded from git; only top 4 curated in docs/screenshots)
 /screenshots/
+!docs/screenshots/
 
 # OS & Editor
 .DS_Store
