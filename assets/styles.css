@@ -3,8 +3,6 @@
  * Flat surfaces, thin borders, no gradients, no purple, no neon/glow.
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap');
-
 :root {
     --bg-main: #F7F9FC;
     --bg-surface: #FFFFFF;

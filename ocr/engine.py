@@ -6,6 +6,7 @@ import os
 import shutil
 import time
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
@@ -48,6 +49,7 @@ class OCRPageResult:
     warning: Optional[str] = None
 
 
+@lru_cache(maxsize=1)
 def resolve_tesseract_binary() -> Optional[str]:
     """Find a valid Tesseract executable path from config, PATH, or Windows defaults."""
     candidates: list[str] = []
@@ -72,16 +74,32 @@ def resolve_tesseract_binary() -> Optional[str]:
     return None
 
 
+@lru_cache(maxsize=1)
+def _get_tesseract_languages_cached() -> tuple[str, ...]:
+    binary = resolve_tesseract_binary()
+    if not binary:
+        return ()
+    try:
+        raw = pytesseract.get_languages(config="")
+        return tuple(lang for lang in raw if lang not in {"osd", "equ"})
+    except Exception:
+        return ("eng",)
+
+
+@lru_cache(maxsize=1)
+def _get_tesseract_version_cached() -> str:
+    binary = resolve_tesseract_binary()
+    if not binary:
+        return "Unavailable"
+    try:
+        return str(pytesseract.get_tesseract_version())
+    except Exception:
+        return "Detected"
+
+
 def get_installed_languages() -> list[str]:
     """Return languages actually installed in the local Tesseract runtime (excluding osd)."""
-    binary = resolve_tesseract_binary()
-    langs: set[str] = set()
-    if binary:
-        try:
-            raw = pytesseract.get_languages(config="")
-            langs.update(lang for lang in raw if lang not in {"osd", "equ"})
-        except Exception:
-            langs.add("eng")
+    langs: set[str] = set(_get_tesseract_languages_cached())
     if is_trocr_available():
         langs.add("eng")
     return sorted(langs)
@@ -124,12 +142,7 @@ def get_engine_diagnostics() -> dict[str, object]:
     """Inspect Tesseract and TrOCR availability, versions, and supported languages."""
     binary = resolve_tesseract_binary()
     langs = get_installed_languages()
-    version = None
-    if binary:
-        try:
-            version = str(pytesseract.get_tesseract_version())
-        except Exception:
-            version = "Detected"
+    version = _get_tesseract_version_cached()
 
     trocr_ok = is_trocr_available()
     trocr_cached = is_trocr_cached_locally(TROCR_MODEL_ID) if trocr_ok else False
@@ -138,7 +151,7 @@ def get_engine_diagnostics() -> dict[str, object]:
         "available": bool(binary) or trocr_ok,
         "tesseract_available": bool(binary),
         "binary_path": binary or "Not found",
-        "version": version or "Unavailable",
+        "version": version,
         "languages": langs,
         "trocr_available": trocr_ok,
         "trocr_cached": trocr_cached,
@@ -152,6 +165,7 @@ def recognize_page_image(
     language: str = "eng",
     ocr_engine: str = ENGINE_AUTO,
     trocr_image: Optional[Image.Image] = None,
+    progress_callback=None,
 ) -> OCRPageResult:
     """
     Run local OCR on a page image.
@@ -162,7 +176,11 @@ def recognize_page_image(
     """
     if should_use_trocr(ocr_engine, recognition_mode, language):
         target_img = trocr_image if trocr_image is not None else image
-        trocr_res = recognize_handwriting_trocr(target_img, model_id=TROCR_MODEL_ID)
+        trocr_res = recognize_handwriting_trocr(
+            target_img,
+            model_id=TROCR_MODEL_ID,
+            progress_callback=progress_callback,
+        )
         return OCRPageResult(
             text=trocr_res.text,
             duration_sec=trocr_res.duration_sec,

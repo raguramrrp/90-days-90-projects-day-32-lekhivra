@@ -254,10 +254,16 @@ def render_workspace_page(search_query: str = "") -> None:
                 transforms = {current_page_num: page_transform} if page_transform else None
                 status_box = st.empty()
                 try:
+                    prog_bar = st.progress(0.05, text="Preparing document...")
+
+                    def _ws_prog(p_idx: int, p_tot: int, l_done: int, l_tot: int) -> None:
+                        frac = ((p_idx - 1) + (l_done / max(1, l_tot))) / max(1, p_tot)
+                        prog_bar.progress(min(0.99, max(0.05, frac)), text=f"Page {p_idx}/{p_tot} — decoded {l_done}/{l_tot} lines")
+
                     if should_use_trocr(ocr_engine, recognition_mode, language):
-                        status_box.info("Processing: segmenting handwritten lines and running TrOCR handwriting recognition...")
+                        status_box.info("Segmenting handwritten lines and running TrOCR handwriting AI...")
                     else:
-                        status_box.info("Processing: applying OpenCV preprocessing and running Tesseract OCR...")
+                        status_box.info("Applying OpenCV preprocessing and running Tesseract OCR...")
                     result_doc = process_document_ocr(
                         document_id=active_doc.id,
                         ocr_engine=ocr_engine,
@@ -266,7 +272,9 @@ def render_workspace_page(search_query: str = "") -> None:
                         preprocessing_preset=preset,
                         preprocessing_options=effective_opts,
                         page_transforms=transforms,
+                        progress_callback=_ws_prog,
                     )
+                    prog_bar.progress(1.0, text="Completed")
                     status_box.success(
                         f"Completed in {result_doc.processing_time_sec:.2f}s. Ready to review in Transcription Editor."
                     )

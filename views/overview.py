@@ -53,19 +53,30 @@ def _upload_document_dialog() -> None:
             if langs and lang not in langs:
                 lang = next(iter(langs.keys()))
             try:
-                with st.spinner("Preparing document..."):
-                    doc = ingest_uploaded_document(
-                        filename=uploaded.name,
-                        file_bytes=uploaded.getvalue(),
-                        category=category,
-                        ocr_engine=settings.get("default_ocr_engine", ENGINE_AUTO),
-                        recognition_mode=mode,
-                        language=lang,
-                        preprocessing_preset=settings.get("default_preset", "Handwritten Notes"),
-                    )
+                status_area = st.empty()
+                status_area.info("Preparing document pages...")
+                doc = ingest_uploaded_document(
+                    filename=uploaded.name,
+                    file_bytes=uploaded.getvalue(),
+                    category=category,
+                    ocr_engine=settings.get("default_ocr_engine", ENGINE_AUTO),
+                    recognition_mode=mode,
+                    language=lang,
+                    preprocessing_preset=settings.get("default_preset", "Handwritten Notes"),
+                )
                 if run_now:
-                    with st.spinner("Running local OCR recognition..."):
-                        process_document_ocr(doc.id, recognition_mode=mode, language=lang)
+                    prog_bar = st.progress(0.05, text="Initializing local recognition...")
+
+                    def _on_prog(p_idx: int, p_tot: int, l_done: int, l_tot: int) -> None:
+                        frac = ((p_idx - 1) + (l_done / max(1, l_tot))) / max(1, p_tot)
+                        prog_bar.progress(min(0.99, max(0.05, frac)), text=f"Page {p_idx}/{p_tot} — decoded {l_done}/{l_tot} lines")
+
+                    if mode == "Handwriting Recognition":
+                        status_area.info("Running TrOCR handwriting recognition...")
+                    else:
+                        status_area.info("Running Tesseract OCR...")
+                    process_document_ocr(doc.id, recognition_mode=mode, language=lang, progress_callback=_on_prog)
+                    prog_bar.progress(1.0, text="Completed")
                     st.session_state.active_page = "Transcription"
                 else:
                     st.session_state.active_page = "Workspace"

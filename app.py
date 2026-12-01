@@ -37,10 +37,16 @@ PAGE_HEADINGS = {
 }
 
 
-def _inject_theme_css() -> None:
+@st.cache_data(show_spinner=False)
+def _load_theme_css() -> str:
     css_path = Path(ASSETS_DIR) / "styles.css"
-    if css_path.exists():
-        st.markdown(f"<style>{css_path.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
+    return css_path.read_text(encoding="utf-8") if css_path.exists() else ""
+
+
+def _inject_theme_css() -> None:
+    css_text = _load_theme_css()
+    if css_text:
+        st.markdown(f"<style>{css_text}</style>", unsafe_allow_html=True)
 
 
 def main() -> None:

@@ -137,6 +137,7 @@ def process_document_ocr(
     preprocessing_options: Optional[dict[str, Any]] = None,
     page_transforms: Optional[dict[int, dict[str, Any]]] = None,
     processed_at=None,
+    progress_callback=None,
     db_path: Optional[Path] = None,
 ) -> Document:
     """
@@ -181,9 +182,10 @@ def process_document_ocr(
     started_total = time.perf_counter()
     page_texts: list[str] = []
     warnings: list[str] = []
+    total_pages = len(pages)
 
     try:
-        for page in pages:
+        for page_idx, page in enumerate(pages, start=1):
             update_document_page(page.id, db_path=db_path, status="Processing", error_message=None)
             img_path = Path(page.original_image_path)
             if not img_path.exists():
@@ -204,12 +206,17 @@ def process_document_ocr(
                 proc_path = doc_proc_dir / f"page_{page.page_number:03d}_proc.png"
                 processed_img.save(proc_path, format="PNG")
 
+                def _line_cb(done_l: int, total_l: int, _p=page_idx) -> None:
+                    if progress_callback:
+                        progress_callback(_p, total_pages, done_l, total_l)
+
                 ocr_res = recognize_page_image(
                     processed_img,
                     recognition_mode=mode,
                     language=lang,
                     ocr_engine=engine,
                     trocr_image=trocr_img,
+                    progress_callback=_line_cb,
                 )
 
             if ocr_res.warning:

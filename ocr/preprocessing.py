@@ -114,8 +114,8 @@ def preprocess_image(
 
     if opts.get("noise_reduction", True):
         strength = int(opts.get("denoise_strength", 7))
-        strength = max(3, min(15, strength))
-        gray = cv2.fastNlMeansDenoising(gray, None, h=strength, templateWindowSize=7, searchWindowSize=21)
+        sigma = max(18, min(60, strength * 5))
+        gray = cv2.bilateralFilter(gray, d=5, sigmaColor=sigma, sigmaSpace=sigma)
         applied.append("noise_reduction")
 
     if opts.get("contrast_enhancement", True):
