@@ -12,7 +12,7 @@ from components.metric_cards import render_metric_card
 from components.status_badge import render_category_badge_html, render_status_badge_html
 from components.uploader import render_quick_upload_panel
 from config.settings import DOCUMENT_CATEGORIES
-from database.repository import get_all_settings, list_documents
+from database.repository import get_all_settings, get_document, list_documents
 from ocr.engine import ENGINE_AUTO, get_language_options
 from services.analytics_service import compute_dashboard_kpis, get_processing_trend_df
 from services.document_service import (
@@ -21,6 +21,14 @@ from services.document_service import (
     process_document_ocr,
     remove_document_and_files,
 )
+
+
+@st.cache_data(max_entries=32, show_spinner=False)
+def _cached_overview_export(doc_id: int, updated_key: str, export_format: str) -> tuple[bytes, str, str]:
+    doc = get_document(doc_id)
+    if doc is None:
+        return b"", f"doc_{doc_id}.txt", "text/plain"
+    return build_document_export(doc, export_format=export_format)
 
 
 @st.dialog("Upload Document")
@@ -186,7 +194,7 @@ def render_overview_page(search_query: str = "") -> None:
                     unsafe_allow_html=True,
                 )
             else:
-                h_cols = st.columns([0.46, 1.65, 1.02, 1.05, 0.95, 1.42])
+                h_cols = st.columns([0.42, 1.45, 1.15, 0.98, 0.98, 1.62])
                 h_cols[0].markdown("**File**")
                 h_cols[1].markdown("**Document Name**")
                 h_cols[2].markdown("**Category**")
@@ -197,7 +205,7 @@ def render_overview_page(search_query: str = "") -> None:
 
                 default_fmt = settings.get("default_export_format", "TXT")
                 for doc in recent_docs:
-                    r_cols = st.columns([0.46, 1.65, 1.02, 1.05, 0.95, 1.42], vertical_alignment="center")
+                    r_cols = st.columns([0.42, 1.45, 1.15, 0.98, 0.98, 1.62], vertical_alignment="center")
                     with r_cols[0]:
                         if doc.thumbnail_path and Path(doc.thumbnail_path).exists():
                             st.image(doc.thumbnail_path, width=38)
@@ -217,7 +225,7 @@ def render_overview_page(search_query: str = "") -> None:
                     with r_cols[4]:
                         st.markdown(render_status_badge_html(doc.status), unsafe_allow_html=True)
                     with r_cols[5]:
-                        a1, a2 = st.columns([1.1, 0.9])
+                        a1, a2 = st.columns([1.15, 0.95])
                         with a1:
                             if st.button("View", key=f"ov_tr_{doc.id}", use_container_width=True):
                                 st.session_state.selected_doc_id = doc.id
@@ -229,7 +237,8 @@ def render_overview_page(search_query: str = "") -> None:
                                     st.session_state.selected_doc_id = doc.id
                                     st.session_state.active_page = "Workspace"
                                     st.rerun()
-                                exp_bytes, exp_name, exp_mime = build_document_export(doc, export_format=default_fmt)
+                                upd_key = doc.updated_at.isoformat() if doc.updated_at else ""
+                                exp_bytes, exp_name, exp_mime = _cached_overview_export(doc.id, upd_key, default_fmt)
                                 st.download_button(
                                     f"Download ({default_fmt})",
                                     data=exp_bytes,
@@ -239,11 +248,17 @@ def render_overview_page(search_query: str = "") -> None:
                                     use_container_width=True,
                                 )
                                 if st.button("Reprocess OCR", key=f"ov_rp_{doc.id}", use_container_width=True):
-                                    with st.spinner("Reprocessing..."):
-                                        process_document_ocr(doc.id)
-                                    st.rerun()
+                                    try:
+                                        with st.spinner("Reprocessing..."):
+                                            process_document_ocr(doc.id)
+                                        st.toast(f"Reprocessed {doc.filename}")
+                                        st.rerun()
+                                    except Exception as exc:
+                                        st.error(f"Reprocess failed: {exc}")
                                 if st.button("Delete Document", key=f"ov_del_{doc.id}", use_container_width=True):
                                     remove_document_and_files(doc.id)
+                                    if st.session_state.get("selected_doc_id") == doc.id:
+                                        st.session_state.pop("selected_doc_id", None)
                                     st.rerun()
                     st.markdown('<div style="border-bottom:1px solid #EEF3F8; margin: 4px 0;"></div>', unsafe_allow_html=True)
 

@@ -12,8 +12,16 @@ from components.icons import svg_icon
 from components.status_badge import render_category_badge_html, render_status_badge_html
 from config.settings import DOCUMENT_CATEGORIES
 from database.models import utc_now
-from database.repository import get_all_settings, list_documents
+from database.repository import get_all_settings, get_document, list_documents
 from services.document_service import build_document_export, process_document_ocr, remove_document_and_files
+
+
+@st.cache_data(max_entries=32, show_spinner=False)
+def _cached_archive_export(doc_id: int, updated_key: str, export_format: str) -> tuple[bytes, str, str]:
+    doc = get_document(doc_id)
+    if doc is None:
+        return b"", f"doc_{doc_id}.txt", "text/plain"
+    return build_document_export(doc, export_format=export_format)
 
 
 def render_archive_page(search_query: str = "") -> None:
@@ -91,17 +99,16 @@ def render_archive_page(search_query: str = "") -> None:
     st.session_state.arch_page_num = current_page
     offset = (current_page - 1) * page_size
 
-    with st.spinner("Loading archive records..."):
-        docs, _ = list_documents(
-            search_query=effective_query,
-            category=cat_filter,
-            status=status_filter,
-            start_date=start_dt,
-            end_date=end_dt,
-            sort_by=sort_by,
-            limit=page_size,
-            offset=offset,
-        )
+    docs, _ = list_documents(
+        search_query=effective_query,
+        category=cat_filter,
+        status=status_filter,
+        start_date=start_dt,
+        end_date=end_dt,
+        sort_by=sort_by,
+        limit=page_size,
+        offset=offset,
+    )
 
     with st.container(border=True):
         top_l, top_r = st.columns([2.5, 1.5], vertical_alignment="center")
@@ -173,7 +180,8 @@ def render_archive_page(search_query: str = "") -> None:
                         st.rerun()
                 with a3:
                     with st.popover("•••", use_container_width=True):
-                        exp_bytes, exp_name, exp_mime = build_document_export(doc, export_format=default_fmt)
+                        upd_key = doc.updated_at.isoformat() if doc.updated_at else ""
+                        exp_bytes, exp_name, exp_mime = _cached_archive_export(doc.id, upd_key, default_fmt)
                         st.download_button(
                             f"Download ({default_fmt})",
                             data=exp_bytes,

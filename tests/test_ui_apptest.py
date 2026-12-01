@@ -76,4 +76,19 @@ def test_app_clean_startup_and_all_pages(tmp_path: Path, monkeypatch) -> None:
         at.run()
         assert not at.exception, f"Exception rendered with data on {nav_key}: {at.exception}"
 
+    # Test viewer Zoom, Rotate, and Transcription Reset to AI Output buttons without exceptions
+    next(b for b in at.button if b.key == "nav_transcription").click()
+    at.run()
+    assert not at.exception
+    next(b for b in at.button if b.key == f"tr_zin_{doc.id}").click()
+    at.run()
+    assert not at.exception
+    next(b for b in at.button if b.key == f"tr_rotr_{doc.id}").click()
+    at.run()
+    assert not at.exception
+    assert at.session_state[f"doc_rot_{doc.id}_1"] == 90
+    next(b for b in at.button if b.key == f"tr_reset_ai_{doc.id}_1").click()
+    at.run()
+    assert not at.exception
+
     remove_document_and_files(doc.id, db_path=db_file)

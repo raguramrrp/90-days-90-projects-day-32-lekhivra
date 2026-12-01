@@ -26,6 +26,9 @@ storage/*
 *.sqlite
 *.sqlite3
 
+# Screenshots (saved locally/separately in hidden capture mode, excluded from git)
+/screenshots/
+
 # OS & Editor
 .DS_Store
 Thumbs.db

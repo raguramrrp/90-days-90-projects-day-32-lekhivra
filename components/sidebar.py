@@ -19,6 +19,10 @@ NAV_ICON_SVGS = {
 }
 
 
+def _select_nav_page(target_page: str) -> None:
+    st.session_state.active_page = target_page
+
+
 def render_sidebar() -> str:
     """Render the LEKHIVRA brand mark, 7-item navigation, and bottom contextual panel."""
     if "active_page" not in st.session_state or st.session_state.active_page not in NAV_ITEMS:
@@ -54,14 +58,14 @@ def render_sidebar() -> str:
         for item in NAV_ITEMS:
             btn_key, _ = NAV_ICON_SVGS[item]
             is_active = st.session_state.active_page == item
-            if st.button(
+            st.button(
                 item,
                 key=btn_key,
                 type="primary" if is_active else "secondary",
+                on_click=_select_nav_page,
+                args=(item,),
                 use_container_width=True,
-            ):
-                st.session_state.active_page = item
-                st.rerun()
+            )
 
         bulb_svg = svg_icon("lightbulb", color="#174F75", size=17)
         st.markdown(

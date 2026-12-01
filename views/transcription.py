@@ -7,7 +7,11 @@ import json
 
 import streamlit as st
 
-from components.document_viewer import render_document_viewer
+from components.document_viewer import (
+    get_document_page_transforms,
+    render_document_viewer,
+    reset_document_rotations,
+)
 from components.status_badge import render_category_badge_html, render_status_badge_html
 from database.repository import (
     get_all_settings,
@@ -19,7 +23,43 @@ from database.repository import (
     update_document,
 )
 from ocr.field_extractor import extract_structured_fields
-from services.document_service import build_document_export
+from services.document_service import build_document_export, process_document_ocr
+
+
+@st.cache_data(max_entries=24, show_spinner=False)
+def _cached_tr_export(
+    doc_id: int,
+    updated_key: str,
+    export_format: str,
+    include_original: bool,
+    include_corrected: bool,
+    include_fields: bool,
+) -> tuple[bytes, str, str]:
+    fresh = get_document(doc_id)
+    if fresh is None:
+        return b"", f"doc_{doc_id}.txt", "text/plain"
+    return build_document_export(
+        fresh,
+        export_format=export_format,
+        include_original=include_original,
+        include_corrected=include_corrected,
+        include_fields=include_fields,
+    )
+
+
+def _cb_reset_ai_output(
+    editor_key: str,
+    doc_id: int,
+    page_num: int,
+    ai_text: str,
+    editor_name: str,
+) -> None:
+    """Callback runs BEFORE st.text_area renders so Reset to AI Output updates cleanly without StreamlitAPIException."""
+    current_val = st.session_state.get(editor_key, "")
+    if current_val != ai_text:
+        save_page_correction(doc_id, page_num, ai_text, editor_name=editor_name)
+    st.session_state[editor_key] = ai_text
+    st.session_state["tr_reset_toast"] = True
 
 
 def render_transcription_page(search_query: str = "") -> None:
@@ -79,7 +119,7 @@ def render_transcription_page(search_query: str = "") -> None:
             st.markdown(render_status_badge_html(doc.status), unsafe_allow_html=True)
 
         pages = get_document_pages(doc.id)
-        active_page_num = st.session_state.get(f"tr_page_{doc.id}", 1)
+        active_page_num = st.session_state.get(f"doc_page_{doc.id}", 1)
         active_page_num = max(1, min(len(pages) if pages else 1, active_page_num))
 
         with h3:
@@ -100,12 +140,14 @@ def render_transcription_page(search_query: str = "") -> None:
                 inc_orig = st.checkbox("Include original AI output", value=(settings.get("export_include_original", "true") == "true"), key="tr_exp_orig")
                 inc_corr = st.checkbox("Include corrected text", value=(settings.get("export_include_corrected", "true") == "true"), key="tr_exp_corr")
                 inc_fields = st.checkbox("Include extracted fields", value=(settings.get("export_include_fields", "true") == "true"), key="tr_exp_fields")
-                exp_bytes, exp_name, exp_mime = build_document_export(
-                    doc,
-                    export_format=export_fmt,
-                    include_original=inc_orig,
-                    include_corrected=inc_corr,
-                    include_fields=inc_fields,
+                upd_key = doc.updated_at.isoformat() if doc.updated_at else ""
+                exp_bytes, exp_name, exp_mime = _cached_tr_export(
+                    doc.id,
+                    upd_key,
+                    export_fmt,
+                    inc_orig,
+                    inc_corr,
+                    inc_fields,
                 )
                 st.download_button(
                     f"Download {export_fmt}",
@@ -136,6 +178,34 @@ def render_transcription_page(search_query: str = "") -> None:
                 key_prefix="tr",
                 allow_crop=False,
             )
+            if st.button(
+                "Re-run OCR (Apply Current Orientation)",
+                key=f"tr_rerun_ocr_{doc.id}",
+                type="secondary",
+                use_container_width=True,
+                help="Applies any rotation made above to the page and re-runs recognition.",
+            ):
+                transforms = get_document_page_transforms(doc.id, pages)
+                try:
+                    prog_bar = st.progress(0.08, text="Re-running OCR on rotated page...")
+
+                    def _tr_prog(p_idx: int, p_tot: int, l_done: int, l_tot: int) -> None:
+                        frac = ((p_idx - 1) + (l_done / max(1, l_tot))) / max(1, p_tot)
+                        prog_bar.progress(min(0.99, max(0.08, frac)), text=f"Page {p_idx}/{p_tot} — {l_done}/{l_tot} lines")
+
+                    process_document_ocr(
+                        document_id=doc.id,
+                        page_transforms=transforms or None,
+                        progress_callback=_tr_prog,
+                    )
+                    reset_document_rotations(doc.id, pages)
+                    for pg in pages:
+                        st.session_state.pop(f"tr_editor_{doc.id}_{pg.page_number}", None)
+                    prog_bar.progress(1.0, text="Completed")
+                    st.toast("Re-recognized document cleanly.")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Re-recognition failed: {exc}")
 
     current_page_obj = pages[current_page_num - 1] if pages and current_page_num <= len(pages) else None
     ai_page_text = current_page_obj.ai_text if current_page_obj else doc.ai_text
@@ -144,6 +214,9 @@ def render_transcription_page(search_query: str = "") -> None:
         if current_page_obj and current_page_obj.corrected_text
         else ai_page_text
     )
+
+    if st.session_state.pop("tr_reset_toast", False):
+        st.toast("Reverted page text to original AI output.")
 
     with col_txt:
         with st.container(border=True):
@@ -166,17 +239,19 @@ def render_transcription_page(search_query: str = "") -> None:
                 with b_save:
                     save_inline_clicked = st.button("Save Correction", key=f"tr_save_inline_{doc.id}_{current_page_num}", type="primary", use_container_width=True)
                 with b_reset:
-                    if st.button("Reset to AI Output", key=f"tr_reset_ai_{doc.id}_{current_page_num}", use_container_width=True):
-                        if current_page_obj and edited_text != ai_page_text:
-                            save_page_correction(
-                                doc.id,
-                                current_page_num,
-                                ai_page_text,
-                                editor_name=settings.get("user_name", "User"),
-                            )
-                            st.session_state[editor_key] = ai_page_text
-                            st.toast("Reverted page text to original AI output.")
-                            st.rerun()
+                    st.button(
+                        "Reset to AI Output",
+                        key=f"tr_reset_ai_{doc.id}_{current_page_num}",
+                        on_click=_cb_reset_ai_output,
+                        args=(
+                            editor_key,
+                            doc.id,
+                            current_page_num,
+                            ai_page_text,
+                            settings.get("user_name", "User"),
+                        ),
+                        use_container_width=True,
+                    )
 
             with tab_ai:
                 st.text_area(

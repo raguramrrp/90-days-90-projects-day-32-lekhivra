@@ -183,6 +183,7 @@ def process_document_ocr(
     page_texts: list[str] = []
     warnings: list[str] = []
     total_pages = len(pages)
+    any_orientation_updated = False
 
     try:
         for page_idx, page in enumerate(pages, start=1):
@@ -216,8 +217,24 @@ def process_document_ocr(
                     language=lang,
                     ocr_engine=engine,
                     trocr_image=trocr_img,
+                    auto_orient=(rotation % 360 == 0),
                     progress_callback=_line_cb,
                 )
+
+                # If user manually rotated the page OR auto-orient detected sideways handwriting,
+                # persist upright page/processed/thumbnail images so Viewer & OCR stay aligned.
+                effective_extra_rot = ocr_res.applied_rotation_deg
+                if rotation % 360 != 0 or effective_extra_rot != 0:
+                    any_orientation_updated = True
+                    if effective_extra_rot != 0:
+                        working = rotate_image(working, effective_extra_rot)
+                        processed_img, _meta = preprocess_image(working, opts)
+                    # Persist rotated original only when no custom crop altered dimensions
+                    if not (crop_box and tuple(crop_box) != (0, 0, 100, 100)):
+                        working.save(img_path, format="PNG")
+                        if page.page_number == 1 and doc.thumbnail_path:
+                            create_thumbnail(working, doc_uid=Path(img_path).parent.name)
+                    processed_img.save(proc_path, format="PNG")
 
             if ocr_res.warning:
                 warnings.append(f"Page {page.page_number}: {ocr_res.warning}")
@@ -227,7 +244,7 @@ def process_document_ocr(
                 db_path=db_path,
                 processed_image_path=str(proc_path),
                 ai_text=ocr_res.text,
-                corrected_text=ocr_res.text if not page.corrected_text else page.corrected_text,
+                corrected_text=ocr_res.text if (not page.corrected_text or rotation % 360 != 0 or effective_extra_rot != 0) else page.corrected_text,
                 processing_time_sec=ocr_res.duration_sec,
                 status="Completed" if not ocr_res.warning else "Completed with warnings",
                 error_message=ocr_res.warning,
@@ -246,7 +263,8 @@ def process_document_ocr(
             error_message="; ".join(warnings) if warnings else None,
             processing_time_sec=total_elapsed,
             ai_text=combined_ai_text,
-            corrected_text=doc.corrected_text if doc.is_corrected else combined_ai_text,
+            corrected_text=combined_ai_text if (not doc.is_corrected or any_orientation_updated) else doc.corrected_text,
+            is_corrected=False if any_orientation_updated else doc.is_corrected,
             extracted_fields_json=json.dumps(fields),
             processed_at=processed_at or utc_now(),
         )

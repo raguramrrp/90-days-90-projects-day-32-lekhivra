@@ -47,6 +47,7 @@ class OCRPageResult:
     duration_sec: float
     engine_name: str
     language: str
+    applied_rotation_deg: int = 0
     warning: Optional[str] = None
 
 
@@ -140,11 +141,12 @@ def should_use_trocr(ocr_engine: str, recognition_mode: str, language: str) -> b
 
 
 def _select_trocr_model(ocr_engine: str) -> str:
-    if ocr_engine == ENGINE_TROCR_ACCURATE:
-        return TROCR_BASE_MODEL_ID
-    return TROCR_MODEL_ID
+    if ocr_engine == ENGINE_TROCR_FAST:
+        return TROCR_MODEL_ID
+    return TROCR_BASE_MODEL_ID
 
 
+@lru_cache(maxsize=1)
 def get_engine_diagnostics() -> dict[str, object]:
     """Inspect Tesseract and TrOCR availability, versions, and supported languages."""
     binary = resolve_tesseract_binary()
@@ -152,7 +154,7 @@ def get_engine_diagnostics() -> dict[str, object]:
     version = _get_tesseract_version_cached()
 
     trocr_ok = is_trocr_available()
-    trocr_cached = is_trocr_cached_locally(TROCR_MODEL_ID) if trocr_ok else False
+    trocr_cached = is_trocr_cached_locally(TROCR_BASE_MODEL_ID) if trocr_ok else False
 
     return {
         "available": bool(binary) or trocr_ok,
@@ -162,7 +164,7 @@ def get_engine_diagnostics() -> dict[str, object]:
         "languages": langs,
         "trocr_available": trocr_ok,
         "trocr_cached": trocr_cached,
-        "trocr_model_id": TROCR_MODEL_ID,
+        "trocr_model_id": TROCR_BASE_MODEL_ID,
     }
 
 
@@ -172,13 +174,14 @@ def recognize_page_image(
     language: str = "eng",
     ocr_engine: str = ENGINE_AUTO,
     trocr_image: Optional[Image.Image] = None,
+    auto_orient: bool = True,
     progress_callback=None,
 ) -> OCRPageResult:
     """
     Run local OCR on a page image.
 
-    - For Handwriting Recognition (English) with TrOCR enabled/Auto: uses OpenCV line
-      segmentation + Microsoft TrOCR (`microsoft/trocr-base-handwritten`).
+    - For Handwriting Recognition (English) with Auto/TrOCR: uses OpenCV illumination-normalized
+      line segmentation + Microsoft TrOCR (trocr-base for accuracy, trocr-small for fast mode).
     - For Printed Text OCR or non-English Tesseract languages: uses Tesseract v5 LSTM.
     """
     if should_use_trocr(ocr_engine, recognition_mode, language):
@@ -187,6 +190,7 @@ def recognize_page_image(
         trocr_res = recognize_handwriting_trocr(
             target_img,
             model_id=selected_model,
+            auto_orient=auto_orient,
             progress_callback=progress_callback,
         )
         return OCRPageResult(
@@ -194,6 +198,7 @@ def recognize_page_image(
             duration_sec=trocr_res.duration_sec,
             engine_name=ocr_engine,
             language="eng",
+            applied_rotation_deg=trocr_res.applied_rotation_deg,
             warning=trocr_res.warning,
         )
 

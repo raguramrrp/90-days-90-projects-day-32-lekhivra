@@ -162,7 +162,8 @@ def segment_handwritten_lines(
         if not placed:
             merged.append([x1, y1, x2, y2])
 
-    merged.sort(key=lambda b: b[1])
+    # Sort top-to-bottom by vertical center (prevents tall ascenders swapping lines)
+    merged.sort(key=lambda b: (0.5 * (b[1] + b[3]), b[0]))
 
     norm_rgb = cv2.cvtColor(norm_gray, cv2.COLOR_GRAY2RGB)
     line_images: list[Image.Image] = []
@@ -178,3 +179,47 @@ def segment_handwritten_lines(
             line_images.append(Image.fromarray(crop))
 
     return line_images
+
+
+def detect_sideways_orientation(image: Image.Image) -> bool:
+    """
+    Detect whether a document photo/scan has sideways (90-degree rotated) text lines
+    by comparing horizontal stroke coherence at 0 vs 90 degrees.
+    """
+    def _aspect_score(pil_img: Image.Image) -> tuple[float, int]:
+        norm = normalize_page_illumination(pil_img)
+        ih, iw = norm.shape[:2]
+        blurred = cv2.GaussianBlur(norm, (3, 3), 0)
+        _, otsu_inv = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+        adapt_inv = cv2.adaptiveThreshold(
+            blurred,
+            255,
+            cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+            cv2.THRESH_BINARY_INV,
+            35,
+            18,
+        )
+        ink = cv2.bitwise_and(otsu_inv, adapt_inv)
+        ink = _suppress_grid_and_margin_lines(ink, iw, ih)
+        ink = cv2.morphologyEx(ink, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (2, 2)))
+        dil_w = max(20, min(42, int(iw * 0.03)))
+        dil = cv2.dilate(ink, cv2.getStructuringElement(cv2.MORPH_RECT, (dil_w, 2)), iterations=1)
+        contours, _ = cv2.findContours(dil, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        ratios: list[float] = []
+        for cnt in contours:
+            _, _, bw, bh = cv2.boundingRect(cnt)
+            if bw * bh < 150:
+                continue
+            ratios.append(bw / max(1, bh))
+        if not ratios:
+            return 1.0, 0
+        return float(np.median(ratios)), len(ratios)
+
+    aspect_0, count_0 = _aspect_score(image)
+    aspect_90, count_90 = _aspect_score(image.rotate(-90, expand=True))
+    return (
+        count_90 >= 1
+        and count_0 >= 1
+        and aspect_90 >= 2.2
+        and aspect_90 > aspect_0 * 1.45
+    )

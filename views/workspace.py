@@ -6,11 +6,21 @@ import json
 
 import streamlit as st
 
-from components.document_viewer import render_document_viewer
+from components.document_viewer import (
+    get_document_page_transforms,
+    render_document_viewer,
+    reset_document_rotations,
+)
 from components.status_badge import render_category_badge_html, render_status_badge_html
 from config.settings import DEFAULT_MAX_UPLOAD_MB, DOCUMENT_CATEGORIES, PREPROCESSING_PRESETS
 from database.repository import get_all_settings, get_document, get_document_pages, list_documents
-from ocr.engine import get_available_engines, get_engine_diagnostics, get_language_options, should_use_trocr
+from ocr.engine import (
+    ENGINE_AUTO,
+    get_available_engines,
+    get_engine_diagnostics,
+    get_language_options,
+    should_use_trocr,
+)
 from services.document_service import ingest_uploaded_document, process_document_ocr, resolve_preprocessing_options
 
 
@@ -91,7 +101,7 @@ def render_workspace_page(search_query: str = "") -> None:
                                     filename=uploaded.name,
                                     file_bytes=uploaded.getvalue(),
                                     category=upload_cat,
-                                    ocr_engine=settings.get("default_ocr_engine", "Tesseract OCR (Local)"),
+                                    ocr_engine=settings.get("default_ocr_engine", ENGINE_AUTO),
                                     recognition_mode=settings.get("default_recognition_mode", "Handwriting Recognition"),
                                     language=default_lang,
                                     preprocessing_preset=settings.get("default_preset", "Handwritten Notes"),
@@ -186,29 +196,30 @@ def render_workspace_page(search_query: str = "") -> None:
                 except json.JSONDecodeError:
                     pass
 
+            doc_key_part = active_doc.id if active_doc else 0
             st.markdown("**Processing Options**")
             opt1, opt2 = st.columns(2)
             with opt1:
                 noise_reduction = st.checkbox(
                     "Noise Reduction",
                     value=bool(base_opts.get("noise_reduction", True)),
-                    key=f"ws_opt_noise_{preset}",
+                    key=f"ws_opt_noise_{doc_key_part}_{preset}",
                 )
                 contrast_enh = st.checkbox(
                     "Contrast Enhancement",
                     value=bool(base_opts.get("contrast_enhancement", True)),
-                    key=f"ws_opt_contrast_{preset}",
+                    key=f"ws_opt_contrast_{doc_key_part}_{preset}",
                 )
             with opt2:
                 deskew = st.checkbox(
                     "Deskew",
                     value=bool(base_opts.get("deskew", True)),
-                    key=f"ws_opt_deskew_{preset}",
+                    key=f"ws_opt_deskew_{doc_key_part}_{preset}",
                 )
                 thresholding = st.checkbox(
                     "Image Thresholding",
                     value=bool(base_opts.get("thresholding", True)),
-                    key=f"ws_opt_thresh_{preset}",
+                    key=f"ws_opt_thresh_{doc_key_part}_{preset}",
                 )
 
             effective_opts = {
@@ -239,7 +250,8 @@ def render_workspace_page(search_query: str = "") -> None:
 
             start_disabled = (active_doc is None) or (not diag["available"])
             if st.button("Start Recognition", key="ws_start_ocr", type="primary", disabled=start_disabled, use_container_width=True):
-                transforms = {current_page_num: page_transform} if page_transform else None
+                all_pages = get_document_pages(active_doc.id) if active_doc else []
+                transforms = get_document_page_transforms(active_doc.id, all_pages) if all_pages else None
                 status_box = st.empty()
                 try:
                     prog_bar = st.progress(0.05, text="Preparing document...")
@@ -259,9 +271,13 @@ def render_workspace_page(search_query: str = "") -> None:
                         language=language,
                         preprocessing_preset=preset,
                         preprocessing_options=effective_opts,
-                        page_transforms=transforms,
+                        page_transforms=transforms or None,
                         progress_callback=_ws_prog,
                     )
+                    if all_pages:
+                        reset_document_rotations(active_doc.id, all_pages)
+                        for pg in all_pages:
+                            st.session_state.pop(f"tr_editor_{active_doc.id}_{pg.page_number}", None)
                     prog_bar.progress(1.0, text="Completed")
                     status_box.success(
                         f"Completed in {result_doc.processing_time_sec:.2f}s. Ready to review in Transcription Editor."

@@ -53,9 +53,12 @@ def render_top_header(page_title: str = "", page_subtitle: str = "") -> str:
                 st.caption("No notifications yet. Events appear here as you upload and process documents.")
             else:
                 if unread_count > 0:
-                    if st.button("Mark all as read", key="hdr_mark_read", use_container_width=True):
-                        mark_all_notifications_read()
-                        st.rerun()
+                    st.button(
+                        "Mark all as read",
+                        key="hdr_mark_read",
+                        on_click=mark_all_notifications_read,
+                        use_container_width=True,
+                    )
                 for n in notifications:
                     ts = n.created_at.strftime("%b %d, %H:%M") if n.created_at else ""
                     dot_color = {
@@ -83,12 +86,18 @@ def render_top_header(page_title: str = "", page_subtitle: str = "") -> str:
                 f'</div>',
                 unsafe_allow_html=True,
             )
-            if st.button("Open Settings", key="hdr_go_settings", use_container_width=True):
-                st.session_state.active_page = "Settings"
-                st.rerun()
-            if st.button("View Archive", key="hdr_go_archive", use_container_width=True):
-                st.session_state.active_page = "Archive"
-                st.rerun()
+            st.button(
+                "Open Settings",
+                key="hdr_go_settings",
+                on_click=lambda: st.session_state.__setitem__("active_page", "Settings"),
+                use_container_width=True,
+            )
+            st.button(
+                "View Archive",
+                key="hdr_go_archive",
+                on_click=lambda: st.session_state.__setitem__("active_page", "Archive"),
+                use_container_width=True,
+            )
 
     st.markdown('<div style="margin-bottom:8px;"></div>', unsafe_allow_html=True)
     return st.session_state.global_search_query
