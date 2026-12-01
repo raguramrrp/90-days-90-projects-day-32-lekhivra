@@ -12,7 +12,7 @@ from database.repository import (
 )
 
 
-def render_top_header() -> str:
+def render_top_header(page_title: str = "", page_subtitle: str = "") -> str:
     """
     Render the shared compact top header across all LEKHIVRA pages.
 

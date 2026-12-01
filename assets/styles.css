@@ -73,30 +73,14 @@ section[data-testid="stSidebar"] {
 }
 
 section[data-testid="stSidebar"] div[data-testid="stSidebarHeader"] {
-    padding: 0.45rem 0.75rem 0 0.75rem !important;
+    padding: 0.4rem 0.75rem 0 0.75rem !important;
     height: auto !important;
-    min-height: 1.4rem !important;
+    min-height: 1.2rem !important;
     margin-bottom: 0 !important;
 }
 
 section[data-testid="stSidebar"] div[data-testid="stSidebarUserContent"] {
-    padding: 0.25rem 0.9rem 1rem 0.9rem !important;
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100vh - 2.2rem);
-}
-
-section[data-testid="stSidebar"] div[data-testid="stSidebarUserContent"] > div {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-}
-
-section[data-testid="stSidebar"] div[data-testid="stVerticalBlock"] {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    gap: 0.15rem !important;
+    padding: 0.15rem 0.9rem 1rem 0.9rem !important;
 }
 
 .lekhivra-brand {
@@ -109,8 +93,8 @@ section[data-testid="stSidebar"] div[data-testid="stVerticalBlock"] {
 }
 
 .lekhivra-brand-logo {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -118,18 +102,20 @@ section[data-testid="stSidebar"] div[data-testid="stVerticalBlock"] {
 }
 
 .lekhivra-brand-title {
-    font-size: 17px;
+    font-size: 16.5px;
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--blue-primary);
     line-height: 1.15;
+    white-space: nowrap;
 }
 
 .lekhivra-brand-sub {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 500;
     color: var(--text-secondary);
     line-height: 1.25;
+    white-space: nowrap;
 }
 
 /* Sidebar Navigation Buttons */
@@ -144,10 +130,10 @@ section[data-testid="stSidebar"] div[data-testid="stButton"] > button {
     justify-content: flex-start !important;
     text-align: left !important;
     border-radius: var(--radius-sm) !important;
-    padding: 0.55rem 0.9rem !important;
-    font-size: 14px !important;
+    padding: 0.45rem 0.85rem !important;
+    font-size: 13.5px !important;
     font-weight: 500 !important;
-    min-height: 40px !important;
+    min-height: 36px !important;
     border: 1px solid transparent !important;
     box-shadow: none !important;
     transition: background-color 0.15s ease, color 0.15s ease !important;
@@ -186,25 +172,21 @@ section[data-testid="stSidebar"] div[data-testid="stButton"] > button:focus-visi
     outline-offset: 2px !important;
 }
 
-/* Sidebar bottom info card anchored neatly at the bottom on desktop, flows cleanly on short screens */
-section[data-testid="stSidebar"] div[data-testid="stVerticalBlock"] > div:last-child {
-    margin-top: auto !important;
-}
-
+/* Sidebar bottom info card with safe natural spacing (never clips on laptop viewports) */
 .lekhivra-sidebar-tip {
-    margin-top: 28px;
+    margin-top: 26px;
     background-color: var(--blue-pale);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 14px 0 0 0;
+    padding: 12px 0 0 0;
     text-align: center;
     overflow: hidden;
 }
 
 .lekhivra-sidebar-tip-icon {
-    width: 30px;
-    height: 30px;
-    margin: 0 auto 8px auto;
+    width: 28px;
+    height: 28px;
+    margin: 0 auto 6px auto;
     border-radius: 8px;
     background-color: var(--blue-light);
     display: flex;
@@ -213,18 +195,12 @@ section[data-testid="stSidebar"] div[data-testid="stVerticalBlock"] > div:last-c
 }
 
 .lekhivra-sidebar-tip-text {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--text-primary);
-    line-height: 1.45;
+    line-height: 1.4;
     margin: 0;
-    padding: 0 14px;
-}
-
-@media (max-height: 700px) {
-    section[data-testid="stSidebar"] div[data-testid="stVerticalBlock"] > div:last-child {
-        margin-top: 14px !important;
-    }
+    padding: 0 12px;
 }
 
 /* ========================
