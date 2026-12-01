@@ -13,16 +13,17 @@ from typing import Optional
 import pytesseract
 from PIL import Image
 
-from config.settings import TESSERACT_CMD, TROCR_MODEL_ID
+from config.settings import TESSERACT_CMD, TROCR_BASE_MODEL_ID, TROCR_MODEL_ID
 from ocr.trocr_engine import (
     is_trocr_available,
     is_trocr_cached_locally,
     recognize_handwriting_trocr,
 )
 
-ENGINE_AUTO = "Auto (TrOCR Handwriting + Tesseract Printed)"
-ENGINE_TROCR = "TrOCR Handwriting (Local AI)"
-ENGINE_TESSERACT = "Tesseract OCR (Local)"
+ENGINE_AUTO = "Auto (Fast Handwriting AI + Printed OCR)"
+ENGINE_TROCR_FAST = "Handwriting AI (Fast)"
+ENGINE_TROCR_ACCURATE = "Handwriting AI (High Accuracy)"
+ENGINE_TESSERACT = "Printed OCR (Tesseract)"
 
 LANGUAGE_DISPLAY_NAMES = {
     "eng": "English (eng)",
@@ -121,7 +122,7 @@ def get_available_engines() -> list[str]:
     if trocr_ok and tess_ok:
         engines.append(ENGINE_AUTO)
     if trocr_ok:
-        engines.append(ENGINE_TROCR)
+        engines.extend([ENGINE_TROCR_FAST, ENGINE_TROCR_ACCURATE])
     if tess_ok:
         engines.append(ENGINE_TESSERACT)
     return engines or [ENGINE_TESSERACT]
@@ -131,11 +132,17 @@ def should_use_trocr(ocr_engine: str, recognition_mode: str, language: str) -> b
     """Decide whether a page should be decoded with TrOCR or Tesseract."""
     if not is_trocr_available():
         return False
-    if ocr_engine == ENGINE_TROCR:
+    if ocr_engine in (ENGINE_TROCR_FAST, ENGINE_TROCR_ACCURATE, "TrOCR Handwriting (Local AI)"):
         return True
-    if ocr_engine == ENGINE_AUTO and recognition_mode == "Handwriting Recognition" and language == "eng":
+    if ocr_engine in (ENGINE_AUTO, "Auto (TrOCR Handwriting + Tesseract Printed)") and recognition_mode == "Handwriting Recognition" and language == "eng":
         return True
     return False
+
+
+def _select_trocr_model(ocr_engine: str) -> str:
+    if ocr_engine == ENGINE_TROCR_ACCURATE:
+        return TROCR_BASE_MODEL_ID
+    return TROCR_MODEL_ID
 
 
 def get_engine_diagnostics() -> dict[str, object]:
@@ -176,15 +183,16 @@ def recognize_page_image(
     """
     if should_use_trocr(ocr_engine, recognition_mode, language):
         target_img = trocr_image if trocr_image is not None else image
+        selected_model = _select_trocr_model(ocr_engine)
         trocr_res = recognize_handwriting_trocr(
             target_img,
-            model_id=TROCR_MODEL_ID,
+            model_id=selected_model,
             progress_callback=progress_callback,
         )
         return OCRPageResult(
             text=trocr_res.text,
             duration_sec=trocr_res.duration_sec,
-            engine_name=f"TrOCR ({trocr_res.model_id}, {trocr_res.line_count} line(s))",
+            engine_name=ocr_engine,
             language="eng",
             warning=trocr_res.warning,
         )

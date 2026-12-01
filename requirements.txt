@@ -13,3 +13,4 @@ python-dotenv>=1.0.1
 pytest>=8.3.0
 torch>=2.5.0
 transformers>=4.45.0
+sentencepiece>=0.2.0

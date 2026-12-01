@@ -1,15 +1,24 @@
-"""Reusable interactive document image viewer with page navigation, zoom, rotate, crop, and original/processed toggle."""
+"""Reusable interactive document image viewer with contained scrollable zoom, icon toolbar, rotate, crop, and layer toggle."""
 
 from __future__ import annotations
 
+import base64
+import io
 from pathlib import Path
 from typing import Any, Optional
 
 import streamlit as st
 from PIL import Image
 
+from components.icons import svg_icon
 from database.models import DocumentPage
 from ocr.preprocessing import crop_image_percent, preprocess_image, rotate_image
+
+
+def _pil_to_base64_png(image: Image.Image) -> str:
+    buf = io.BytesIO()
+    image.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
 def render_document_viewer(
@@ -79,26 +88,50 @@ def render_document_viewer(
         )
         st.session_state[view_mode_key] = mode
 
-    # Toolbar Row 2: Zoom & Rotate controls
+    # Icon-only CSS for Zoom & Rotate toolbar buttons
+    k_zout = f"{key_prefix}_zout_{doc_id}"
+    k_zrst = f"{key_prefix}_zrst_{doc_id}"
+    k_zin = f"{key_prefix}_zin_{doc_id}"
+    k_rotl = f"{key_prefix}_rotl_{doc_id}"
+    k_rotr = f"{key_prefix}_rotr_{doc_id}"
+
+    icon_defs = {
+        k_zout: "zoom-out",
+        k_zin: "zoom-in",
+        k_rotl: "rotate-ccw",
+        k_rotr: "rotate-cw",
+    }
+    css_rules: list[str] = []
+    for btn_key, icon_name in icon_defs.items():
+        svg_raw = svg_icon(icon_name, color="#174F75", size=17).replace('"', "'").replace("#", "%23")
+        css_rules.append(
+            f'.st-key-{btn_key} button {{ justify-content: center !important; align-items: center !important; padding: 0 !important; gap: 0 !important; }} '
+            f'.st-key-{btn_key} button > div {{ display: none !important; }} '
+            f'.st-key-{btn_key} button::before {{ content: ""; display: inline-block; width: 17px; height: 17px; '
+            f'background-image: url("data:image/svg+xml,{svg_raw}"); background-size: contain; background-repeat: no-repeat; }}'
+        )
+    st.markdown(f"<style>{' '.join(css_rules)}</style>", unsafe_allow_html=True)
+
+    # Toolbar Row 2: Icon-only Zoom & Rotate controls
     z1, z2, z3, z4, z5 = st.columns([1, 1, 1, 1, 1], vertical_alignment="center")
     with z1:
-        if st.button("Zoom -", key=f"{key_prefix}_zout_{doc_id}", use_container_width=True):
+        if st.button("", key=k_zout, help="Zoom out", use_container_width=True):
             st.session_state[zoom_key] = max(50, st.session_state[zoom_key] - 15)
             st.rerun()
     with z2:
-        if st.button(f"{st.session_state[zoom_key]}%", key=f"{key_prefix}_zrst_{doc_id}", use_container_width=True):
+        if st.button(f"{st.session_state[zoom_key]}%", key=k_zrst, help="Reset zoom to 100%", use_container_width=True):
             st.session_state[zoom_key] = 100
             st.rerun()
     with z3:
-        if st.button("Zoom +", key=f"{key_prefix}_zin_{doc_id}", use_container_width=True):
-            st.session_state[zoom_key] = min(180, st.session_state[zoom_key] + 15)
+        if st.button("", key=k_zin, help="Zoom in", use_container_width=True):
+            st.session_state[zoom_key] = min(200, st.session_state[zoom_key] + 15)
             st.rerun()
     with z4:
-        if st.button("CCW 90°", key=f"{key_prefix}_rotl_{doc_id}", help="Rotate 90° counter-clockwise", use_container_width=True):
+        if st.button("", key=k_rotl, help="Rotate 90° counter-clockwise", use_container_width=True):
             st.session_state[rot_key] = (st.session_state[rot_key] - 90) % 360
             st.rerun()
     with z5:
-        if st.button("CW 90°", key=f"{key_prefix}_rotr_{doc_id}", help="Rotate 90° clockwise", use_container_width=True):
+        if st.button("", key=k_rotr, help="Rotate 90° clockwise", use_container_width=True):
             st.session_state[rot_key] = (st.session_state[rot_key] + 90) % 360
             st.rerun()
 
@@ -147,12 +180,29 @@ def render_document_viewer(
         st.error(f"Page image file not found on disk: {img_path.name}")
         return current_page_num, {"rotation_deg": st.session_state[rot_key], "crop_box": crop_box}
 
-    zoom_pct = st.session_state[zoom_key]
-    if zoom_pct == 100:
-        st.image(display_img, use_container_width=True, caption=f"Page {current_page_num} ({st.session_state[view_mode_key]})")
-    else:
-        target_w = max(240, int(560 * (zoom_pct / 100.0)))
-        st.image(display_img, width=target_w, caption=f"Page {current_page_num} ({st.session_state[view_mode_key]}, {zoom_pct}%)")
+    # Resize large images slightly for fast browser preview while preserving legibility
+    preview_img = display_img
+    if max(preview_img.size) > 1400:
+        preview_img = preview_img.copy()
+        preview_img.thumbnail((1400, 1400), Image.Resampling.LANCZOS)
+
+    zoom_pct = int(st.session_state[zoom_key])
+    b64 = _pil_to_base64_png(preview_img)
+    img_style = (
+        f"width:{zoom_pct}%;max-width:none;height:auto;display:block;margin:0 auto;border-radius:4px;"
+        if zoom_pct != 100
+        else "width:100%;max-width:100%;height:auto;display:block;margin:0 auto;border-radius:4px;"
+    )
+    st.markdown(
+        f'<div class="lekhivra-viewer-frame" style="width:100%;max-height:540px;overflow:auto;'
+        f'border:1px solid #DFE8F1;border-radius:8px;background:#F7F9FC;padding:8px;">'
+        f'<img src="data:image/png;base64,{b64}" alt="Page {current_page_num}" style="{img_style}" />'
+        f'</div>'
+        f'<div style="text-align:center;font-size:12px;color:#8292A6;margin-top:6px;">'
+        f'Page {current_page_num} ({st.session_state[view_mode_key]}, {zoom_pct}%)'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
     return current_page_num, {
         "rotation_deg": st.session_state[rot_key],

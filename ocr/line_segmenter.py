@@ -1,4 +1,4 @@
-"""OpenCV handwritten line segmentation for multi-line documents."""
+"""OpenCV illumination-normalized handwritten line segmentation for scans and phone photos."""
 
 from __future__ import annotations
 
@@ -7,21 +7,34 @@ import numpy as np
 from PIL import Image
 
 
+def normalize_page_illumination(image: Image.Image) -> np.ndarray:
+    """
+    Normalize uneven camera lighting and shadows on paper photos while keeping ink dark.
+    Returns a clean uint8 grayscale ndarray.
+    """
+    rgb = np.array(image.convert("RGB"))
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    h, w = gray.shape[:2]
+
+    # Kernel size proportional to image dimensions so broad shadows flatten out, not ink strokes
+    ksize = max(31, int(min(h, w) * 0.08) | 1)
+    ksize = min(ksize, 101)
+    bg = cv2.GaussianBlur(gray, (ksize, ksize), 0)
+    norm = cv2.divide(gray, np.maximum(bg, 1), scale=252)
+    return np.clip(norm, 0, 255).astype(np.uint8)
+
+
 def _suppress_grid_and_margin_lines(ink_mask: np.ndarray, width: int, height: int) -> np.ndarray:
-    """
-    Remove horizontal ruled lines and vertical margin lines (including slightly skewed ones)
-    using morphological line kernels plus Probabilistic Hough Line detection.
-    """
+    """Remove horizontal ruled lines, vertical margin lines, and outer border desk artifacts."""
     cleaned = ink_mask.copy()
 
-    # 1. Zero out outer 10px border margin to avoid rotated scan edge artifacts
-    border = 10
-    cleaned[:border, :] = 0
-    cleaned[-border:, :] = 0
-    cleaned[:, :border] = 0
-    cleaned[:, -border:] = 0
+    bx = max(8, int(width * 0.025))
+    by = max(8, int(height * 0.025))
+    cleaned[:by, :] = 0
+    cleaned[-by:, :] = 0
+    cleaned[:, :bx] = 0
+    cleaned[:, -bx:] = 0
 
-    # 2. Axis-aligned morphological line removal
     horiz_kernel_w = max(45, int(width * 0.35))
     horiz_lines = cv2.morphologyEx(
         cleaned,
@@ -41,7 +54,6 @@ def _suppress_grid_and_margin_lines(ink_mask: np.ndarray, width: int, height: in
     )
     cleaned = cv2.subtract(cleaned, axis_union)
 
-    # 3. Angle-tolerant straight ruling/margin suppression via HoughLinesP
     min_len = max(120, int(min(width, height) * 0.28))
     lines = cv2.HoughLinesP(
         cleaned,
@@ -56,7 +68,6 @@ def _suppress_grid_and_margin_lines(ink_mask: np.ndarray, width: int, height: in
             x1, y1, x2, y2 = int(seg[0]), int(seg[1]), int(seg[2]), int(seg[3])
             dx = abs(x2 - x1)
             dy = abs(y2 - y1)
-            # Erase nearly-horizontal ruled lines or nearly-vertical margin lines
             if dy <= max(18, int(0.08 * dx)) or dx <= max(18, int(0.08 * dy)):
                 cv2.line(cleaned, (x1, y1), (x2, y2), 0, thickness=5)
 
@@ -65,29 +76,34 @@ def _suppress_grid_and_margin_lines(ink_mask: np.ndarray, width: int, height: in
 
 def segment_handwritten_lines(
     image: Image.Image,
-    min_line_height: int = 12,
-    min_line_width: int = 24,
+    min_line_height: int | None = None,
+    min_line_width: int | None = None,
 ) -> list[Image.Image]:
     """
     Detect and crop individual handwritten text lines top-to-bottom from a page image.
 
-    Uses an adaptive binary mask internally (suppressing horizontal ruled lines and
-    vertical margin lines) to find line bounding boxes, then crops clean RGB regions
-    for TrOCR inference.
+    Handles both clean 300-DPI scans and unevenly lit phone-camera photos by
+    normalizing background illumination before extracting tight line crops.
     """
-    rgb = np.array(image.convert("RGB"))
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    h, w = gray.shape[:2]
+    norm_gray = normalize_page_illumination(image)
+    h, w = norm_gray.shape[:2]
 
-    blurred = cv2.GaussianBlur(gray, (3, 3), 0)
-    ink_mask = cv2.adaptiveThreshold(
+    min_h = min_line_height if min_line_height is not None else max(12, int(h * 0.012))
+    min_w = min_line_width if min_line_width is not None else max(28, int(w * 0.03))
+
+    # Threshold on normalized paper: pen strokes are noticeably darker than normalized white (252)
+    blurred = cv2.GaussianBlur(norm_gray, (3, 3), 0)
+    _, otsu_inv = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    adapt_inv = cv2.adaptiveThreshold(
         blurred,
         255,
         cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
         cv2.THRESH_BINARY_INV,
         35,
-        14,
+        18,
     )
+    # Combining Otsu + adaptive keeps genuine dark ink while dropping faint paper grain
+    ink_mask = cv2.bitwise_and(otsu_inv, adapt_inv)
 
     ink_clean = _suppress_grid_and_margin_lines(ink_mask, w, h)
     ink_clean = cv2.morphologyEx(
@@ -99,11 +115,10 @@ def segment_handwritten_lines(
     if cv2.countNonZero(ink_clean) < 40:
         return []
 
-    # Join characters & words horizontally without bleeding vertically across lines
-    dilate_w = max(18, min(32, int(w * 0.024)))
+    dilate_w = max(20, min(42, int(w * 0.03)))
     dilated = cv2.dilate(
         ink_clean,
-        cv2.getStructuringElement(cv2.MORPH_RECT, (dilate_w, 1)),
+        cv2.getStructuringElement(cv2.MORPH_RECT, (dilate_w, 2)),
         iterations=1,
     )
 
@@ -111,23 +126,22 @@ def segment_handwritten_lines(
     boxes: list[tuple[int, int, int, int]] = []
     for cnt in contours:
         x, y, bw, bh = cv2.boundingRect(cnt)
-        if bw < min_line_width or bh < min_line_height:
+        if bw < min_w or bh < min_h:
             continue
         if bw > w * 0.94 and bh > h * 0.85:
             continue
-        # Ignore thin edge-border artifacts
         if bw > w * 0.5 and bh < 14:
+            continue
+        # Reject sparse/empty shadow regions with almost no actual ink pixels
+        roi_ink = cv2.countNonZero(ink_clean[y : y + bh, x : x + bw])
+        if roi_ink < max(30, int(0.015 * bw * bh)):
             continue
         boxes.append((x, y, x + bw, y + bh))
 
     if not boxes:
-        ys, xs = np.where(ink_clean > 0)
-        if len(xs) > 0 and len(ys) > 0:
-            boxes = [(int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))]
-        else:
-            return []
+        return []
 
-    # Sort top-to-bottom and merge boxes lying on the same horizontal text band
+    # Sort top-to-bottom and merge word boxes lying on the same horizontal text line
     boxes.sort(key=lambda b: (b[1], b[0]))
     merged: list[list[int]] = []
     for x1, y1, x2, y2 in boxes:
@@ -138,7 +152,7 @@ def segment_handwritten_lines(
             m_cy = 0.5 * (m[1] + m[3])
             m_bh = m[3] - m[1]
             overlap = min(y2, m[3]) - max(y1, m[1])
-            if overlap >= 0.4 * min(bh, m_bh) and abs(cy - m_cy) <= 0.5 * max(bh, m_bh):
+            if overlap >= 0.35 * min(bh, m_bh) and abs(cy - m_cy) <= 0.55 * max(bh, m_bh):
                 m[0] = min(m[0], x1)
                 m[1] = min(m[1], y1)
                 m[2] = max(m[2], x2)
@@ -150,16 +164,17 @@ def segment_handwritten_lines(
 
     merged.sort(key=lambda b: b[1])
 
+    norm_rgb = cv2.cvtColor(norm_gray, cv2.COLOR_GRAY2RGB)
     line_images: list[Image.Image] = []
-    pad_x = 8
-    pad_y = 4
+    pad_x = 10
+    pad_y = 6
     for x1, y1, x2, y2 in merged:
         cx1 = max(0, x1 - pad_x)
         cy1 = max(0, y1 - pad_y)
         cx2 = min(w, x2 + pad_x)
         cy2 = min(h, y2 + pad_y)
-        if cx2 - cx1 >= min_line_width and cy2 - cy1 >= min_line_height:
-            crop = rgb[cy1:cy2, cx1:cx2]
+        if cx2 - cx1 >= min_w and cy2 - cy1 >= min_h:
+            crop = norm_rgb[cy1:cy2, cx1:cx2]
             line_images.append(Image.fromarray(crop))
 
     return line_images

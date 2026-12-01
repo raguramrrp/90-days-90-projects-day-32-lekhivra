@@ -280,32 +280,13 @@ def render_overview_page(search_query: str = "") -> None:
 
     st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
 
-    # 4. Bottom Dashboard Section: Upload Dropzone | Quick Actions | Privacy Card
-    b_left, b_mid, b_right = st.columns([1.15, 1.35, 1.0], gap="medium")
+    # 4. Bottom Dashboard Section: Upload Dropzone | Privacy Card (Quick Actions removed)
+    b_left, b_right = st.columns([1.45, 1.0], gap="medium")
 
     with b_left:
         with st.container(border=True):
             st.markdown('<div class="lekhivra-section-heading" style="margin-bottom:8px;">Upload Document</div>', unsafe_allow_html=True)
             render_quick_upload_panel(key_prefix="ov_bottom_up", auto_process=False)
-
-    with b_mid:
-        with st.container(border=True):
-            st.markdown('<div class="lekhivra-section-heading" style="margin-bottom:10px;">Quick Actions</div>', unsafe_allow_html=True)
-            qa1, qa2 = st.columns(2)
-            with qa1:
-                if st.button("Open Workspace", key="qa_workspace", use_container_width=True):
-                    st.session_state.active_page = "Workspace"
-                    st.rerun()
-                if st.button("View Archive", key="qa_archive", use_container_width=True):
-                    st.session_state.active_page = "Archive"
-                    st.rerun()
-            with qa2:
-                if st.button("Go to Transcription", key="qa_transcription", use_container_width=True):
-                    st.session_state.active_page = "Transcription"
-                    st.rerun()
-                if st.button("Check Analytics", key="qa_analytics", use_container_width=True):
-                    st.session_state.active_page = "Analytics"
-                    st.rerun()
 
     with b_right:
         shield_svg = svg_icon("shield-check", color="#15966B", size=24)

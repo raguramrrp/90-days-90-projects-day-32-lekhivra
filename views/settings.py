@@ -69,24 +69,16 @@ def render_settings_page(search_query: str = "") -> None:
             else:
                 def_lang = "eng"
 
-            st.markdown("**Model Configuration & Supported Languages**")
-            st.caption(
-                f"Tesseract OCR: **{'Available' if diag['tesseract_available'] else 'Not Found'}** • "
-                f"Version: **{diag['version']}** • "
-                f"Binary: `{diag['binary_path']}`"
-            )
+            st.markdown("**Engine Status & Languages**")
             trocr_state = (
-                "Cached locally"
+                "Ready"
                 if diag.get("trocr_cached")
-                else ("Ready (downloads on first use)" if diag.get("trocr_available") else "PyTorch/Transformers missing")
+                else ("Available" if diag.get("trocr_available") else "Unavailable")
             )
-            st.caption(f"Handwriting AI (TrOCR): **{trocr_state}** • Model: `{diag.get('trocr_model_id')}`")
-            if diag.get("trocr_available") and not diag.get("trocr_cached"):
-                if st.button("Download / Cache TrOCR Handwriting Model", key="set_cache_trocr"):
-                    with st.spinner("Downloading microsoft/trocr-base-handwritten..."):
-                        load_trocr_model(str(diag.get("trocr_model_id")))
-                    st.success("TrOCR handwriting model cached locally.")
-                    st.rerun()
+            st.caption(
+                f"Printed OCR: **{'Available' if diag['tesseract_available'] else 'Not Found'}** • "
+                f"Handwriting AI: **{trocr_state}**"
+            )
             installed_str = ", ".join(diag["languages"]) if diag["languages"] else "None"
             st.caption(f"Languages: `{installed_str}`")
 
