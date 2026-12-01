@@ -72,21 +72,40 @@ section[data-testid="stSidebar"] {
     max-width: 244px !important;
 }
 
-section[data-testid="stSidebar"] > div:first-child {
-    background-color: var(--bg-surface) !important;
-    padding-top: 1rem !important;
-    padding-left: 0.9rem !important;
-    padding-right: 0.9rem !important;
-    padding-bottom: 1rem !important;
+section[data-testid="stSidebar"] div[data-testid="stSidebarHeader"] {
+    padding: 0.45rem 0.75rem 0 0.75rem !important;
+    height: auto !important;
+    min-height: 1.4rem !important;
+    margin-bottom: 0 !important;
+}
+
+section[data-testid="stSidebar"] div[data-testid="stSidebarUserContent"] {
+    padding: 0.25rem 0.9rem 1rem 0.9rem !important;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 2.2rem);
+}
+
+section[data-testid="stSidebar"] div[data-testid="stSidebarUserContent"] > div {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+}
+
+section[data-testid="stSidebar"] div[data-testid="stVerticalBlock"] {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    gap: 0.15rem !important;
 }
 
 .lekhivra-brand {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 4px 4px 14px 4px;
+    padding: 2px 4px 12px 4px;
     border-bottom: 1px solid var(--border-color);
-    margin-bottom: 14px;
+    margin-bottom: 10px;
 }
 
 .lekhivra-brand-logo {
@@ -167,14 +186,19 @@ section[data-testid="stSidebar"] div[data-testid="stButton"] > button:focus-visi
     outline-offset: 2px !important;
 }
 
-/* Sidebar bottom info card */
+/* Sidebar bottom info card anchored neatly at the bottom on desktop, flows cleanly on short screens */
+section[data-testid="stSidebar"] div[data-testid="stVerticalBlock"] > div:last-child {
+    margin-top: auto !important;
+}
+
 .lekhivra-sidebar-tip {
-    margin-top: 22px;
+    margin-top: 28px;
     background-color: var(--blue-pale);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 14px 14px 16px 14px;
+    padding: 14px 0 0 0;
     text-align: center;
+    overflow: hidden;
 }
 
 .lekhivra-sidebar-tip-icon {
@@ -194,6 +218,13 @@ section[data-testid="stSidebar"] div[data-testid="stButton"] > button:focus-visi
     color: var(--text-primary);
     line-height: 1.45;
     margin: 0;
+    padding: 0 14px;
+}
+
+@media (max-height: 700px) {
+    section[data-testid="stSidebar"] div[data-testid="stVerticalBlock"] > div:last-child {
+        margin-top: 14px !important;
+    }
 }
 
 /* ========================

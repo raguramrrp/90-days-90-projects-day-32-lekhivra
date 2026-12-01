@@ -27,14 +27,13 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-PAGE_METADATA = {
-    "Overview": ("Overview", "Monitor document processing activity and recent OCR jobs."),
-    "Workspace": ("Document Workspace", "Upload and convert handwritten documents into editable digital text."),
-    "Transcription": ("Transcription Editor", "Inspect scanned pages side-by-side with editable text and extracted fields."),
-    "Archive": ("Document Archive", "Search, filter, reprocess, and export stored documents."),
-    "Batch Processing": ("Batch Processing", "Process multiple documents in one workflow."),
-    "Analytics": ("Document Analytics", "Analyze real processing throughput, duration, and manual corrections."),
-    "Settings": ("Settings", "Configure OCR engine defaults, storage, exports, and data management."),
+PAGE_HEADINGS = {
+    "Workspace": "Document Workspace",
+    "Transcription": "Transcription Editor",
+    "Archive": "Document Archive",
+    "Batch Processing": "Batch Processing",
+    "Analytics": "Document Analytics",
+    "Settings": "Settings",
 }
 
 
@@ -59,8 +58,14 @@ def main() -> None:
         st.session_state.lekhivra_bootstrapped = True
 
     active_page = render_sidebar()
-    title, subtitle = PAGE_METADATA.get(active_page, PAGE_METADATA["Overview"])
-    search_query = render_top_header(page_title=title, page_subtitle=subtitle)
+    search_query = render_top_header()
+
+    if active_page in PAGE_HEADINGS:
+        st.markdown(
+            f'<h2 style="font-size:24px;font-weight:700;color:#172B4D;margin:0 0 12px 0;line-height:1.2;">'
+            f'{PAGE_HEADINGS[active_page]}</h2>',
+            unsafe_allow_html=True,
+        )
 
     if active_page == "Overview":
         render_overview_page(search_query=search_query)

@@ -1,4 +1,4 @@
-"""Fixed left navigation sidebar shell for LEKHIVRA."""
+"""Fixed left navigation sidebar shell for LEKHIVRA (Day 31 balanced top-to-bottom layout)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ NAV_ICON_SVGS = {
 
 
 def render_sidebar() -> str:
-    """Render the LEKHIVRA brand mark, 7-item navigation, and bottom info card."""
+    """Render the LEKHIVRA brand mark, 7-item navigation, and bottom contextual panel."""
     if "active_page" not in st.session_state or st.session_state.active_page not in NAV_ITEMS:
         st.session_state.active_page = "Overview"
 
@@ -28,15 +28,13 @@ def render_sidebar() -> str:
 
     with st.sidebar:
         st.markdown(
-            f"""
-            <div class="lekhivra-brand" role="banner" aria-label="LEKHIVRA Document Intelligence">
-                <div class="lekhivra-brand-logo">{logo_svg}</div>
-                <div>
-                    <div class="lekhivra-brand-title">LEKHIVRA</div>
-                    <div class="lekhivra-brand-sub">Document Intelligence</div>
-                </div>
-            </div>
-            """,
+            f'<div class="lekhivra-brand" role="banner" aria-label="LEKHIVRA Document Intelligence">'
+            f'<div class="lekhivra-brand-logo">{logo_svg}</div>'
+            f'<div>'
+            f'<div class="lekhivra-brand-title">LEKHIVRA</div>'
+            f'<div class="lekhivra-brand-sub">Document Intelligence</div>'
+            f'</div>'
+            f'</div>',
             unsafe_allow_html=True,
         )
 
@@ -67,12 +65,14 @@ def render_sidebar() -> str:
 
         bulb_svg = svg_icon("lightbulb", color="#174F75", size=17)
         st.markdown(
-            f"""
-            <div class="lekhivra-sidebar-tip" role="note">
-                <div class="lekhivra-sidebar-tip-icon">{bulb_svg}</div>
-                <p class="lekhivra-sidebar-tip-text">Turn your handwritten notes into digital knowledge.</p>
-            </div>
-            """,
+            f'<div class="lekhivra-sidebar-tip" role="note">'
+            f'<div class="lekhivra-sidebar-tip-icon">{bulb_svg}</div>'
+            f'<p class="lekhivra-sidebar-tip-text">Turn your handwritten notes into digital knowledge.</p>'
+            f'<svg width="100%" height="22" viewBox="0 0 180 22" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin-top:10px;border-radius:0 0 8px 8px;">'
+            f'<path d="M0 14C45 4 95 20 180 8V22H0V14Z" fill="#D5E7F7"/>'
+            f'<path d="M0 17C55 10 115 22 180 13V22H0V17Z" fill="#B9D7F2"/>'
+            f'</svg>'
+            f'</div>',
             unsafe_allow_html=True,
         )
 
