@@ -116,9 +116,6 @@ def render_batch_processing_page(search_query: str = "") -> None:
                 """
                 <div class="lekhivra-empty-state">
                     <div style="font-size:14.5px;font-weight:600;color:#172B4D;">Batch queue is empty</div>
-                    <div style="font-size:13px;color:#52657D;margin-top:4px;">
-                        Select multiple files above and click <strong>Start Batch</strong> to process them sequentially.
-                    </div>
                 </div>
                 """,
                 unsafe_allow_html=True,

@@ -88,7 +88,7 @@ def render_settings_page(search_query: str = "") -> None:
                     st.success("TrOCR handwriting model cached locally.")
                     st.rerun()
             installed_str = ", ".join(diag["languages"]) if diag["languages"] else "None"
-            st.caption(f"Detected tessdata languages: `{installed_str}` (Add `.traineddata` files such as `tam.traineddata` to Tesseract's `tessdata` folder to enable additional languages.)")
+            st.caption(f"Languages: `{installed_str}`")
 
         # Storage Settings
         with st.container(border=True):

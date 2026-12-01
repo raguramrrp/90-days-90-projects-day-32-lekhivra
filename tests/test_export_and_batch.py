@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 
 from database.models import init_db
-from ocr.engine import get_engine_diagnostics
+from ocr.engine import ENGINE_TESSERACT, get_engine_diagnostics
 from services.analytics_service import compute_dashboard_kpis, get_analytics_breakdowns, get_processing_trend_df
 from services.batch_service import enqueue_and_run_batch, remove_batch_item, retry_batch_item
 from services.document_service import build_document_export, ingest_uploaded_document, process_document_ocr, remove_document_and_files
-from services.sample_data import _render_sample_pdf
+from tests.helpers import render_test_pdf
 
 
 def test_exports_all_formats(tmp_path: Path) -> None:
@@ -24,9 +24,9 @@ def test_exports_all_formats(tmp_path: Path) -> None:
     init_db(db_file)
 
     pdf_path = tmp_path / "doc.pdf"
-    _render_sample_pdf(["LEKHIVRA EXPORT TEST", "Name: Meera Nair", "Email: meera@lekhivra.io"], pdf_path)
-    doc = ingest_uploaded_document("doc.pdf", pdf_path.read_bytes(), category="Letters", db_path=db_file)
-    doc = process_document_ocr(doc.id, recognition_mode="Printed Text OCR", db_path=db_file)
+    render_test_pdf(["LEKHIVRA EXPORT TEST", "Name: Meera Nair", "Email: meera@lekhivra.io"], pdf_path)
+    doc = ingest_uploaded_document("doc.pdf", pdf_path.read_bytes(), category="Letters", ocr_engine=ENGINE_TESSERACT, db_path=db_file)
+    doc = process_document_ocr(doc.id, ocr_engine=ENGINE_TESSERACT, recognition_mode="Printed Text OCR", db_path=db_file)
 
     for fmt in ("TXT", "JSON", "CSV", "MD", "PDF"):
         content, fname, mime = build_document_export(doc, export_format=fmt)
@@ -54,11 +54,12 @@ def test_batch_processing_and_analytics(tmp_path: Path) -> None:
     assert empty_kpis["pages_processed"] == 0
 
     pdf1 = tmp_path / "b1.pdf"
-    _render_sample_pdf(["BATCH FILE ONE", "Email: one@lekhivra.io"], pdf1)
+    render_test_pdf(["BATCH FILE ONE", "Email: one@lekhivra.io"], pdf1)
 
     batch_id, items = enqueue_and_run_batch(
         files=[("b1.pdf", pdf1.read_bytes()), ("invalid.exe", b"bad")],
         category="Reports",
+        ocr_engine=ENGINE_TESSERACT,
         recognition_mode="Printed Text OCR",
         preprocessing_preset="Printed Document",
         db_path=db_file,

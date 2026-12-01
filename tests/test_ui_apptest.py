@@ -1,45 +1,40 @@
-"""Streamlit AppTest verification across all 7 LEKHIVRA pages and interactions."""
+"""Streamlit AppTest verification across all 7 LEKHIVRA pages and user-upload workflow."""
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
 from database.repository import list_documents
+from ocr.engine import ENGINE_TESSERACT
+from services.document_service import ingest_uploaded_document, process_document_ocr, remove_document_and_files
+from tests.helpers import render_test_note_image
 
 
-def test_app_all_pages_and_demo_workflow(tmp_path: Path, monkeypatch) -> None:
+def test_app_clean_startup_and_all_pages(tmp_path: Path, monkeypatch) -> None:
     db_file = tmp_path / "ui_test.db"
     monkeypatch.setenv("LEKHIVRA_DB_PATH", str(db_file))
-    monkeypatch.setenv("LEKHIVRA_AUTO_SEED_DEMO", "false")
 
-    # Reload config module paths for isolated test DB if already imported
     import config.settings as cfg
     import database.models as db_models
+    import views.settings as set_view
 
     monkeypatch.setattr(cfg, "DB_PATH", db_file)
     monkeypatch.setattr(db_models, "DB_PATH", db_file)
+    monkeypatch.setattr(set_view, "DB_PATH", db_file)
 
     app_path = Path(__file__).resolve().parent.parent / "app.py"
-    at = AppTest.from_file(str(app_path), default_timeout=240)
+    at = AppTest.from_file(str(app_path), default_timeout=60)
     at.run()
     assert not at.exception
 
-    # Overview starts cleanly with empty state
+    # Startup must be completely clean (0 preloaded documents)
+    docs, total = list_documents(db_path=db_file)
+    assert total == 0
     assert at.session_state["active_page"] == "Overview"
 
-    # Click "View Demo" button on Overview
-    demo_btn = next(b for b in at.button if b.key == "ov_banner_demo")
-    demo_btn.click()
-    at.run()
-    assert not at.exception
-
-    docs, total = list_documents(db_path=db_file)
-    assert total == 4
-
-    # Navigate across every single sidebar item and verify zero exceptions
+    # Navigate all 7 pages in empty state cleanly
     for nav_key in (
         "nav_workspace",
         "nav_transcription",
@@ -52,19 +47,33 @@ def test_app_all_pages_and_demo_workflow(tmp_path: Path, monkeypatch) -> None:
         btn = next(b for b in at.button if b.key == nav_key)
         btn.click()
         at.run()
-        assert not at.exception, f"Exception rendered on {nav_key}: {at.exception}"
+        assert not at.exception, f"Exception rendered on empty {nav_key}: {at.exception}"
 
-    # Verify global search filters Archive cleanly
-    nav_arch = next(b for b in at.button if b.key == "nav_archive")
-    nav_arch.click()
-    at.run()
-    search_box = next(t for t in at.text_input if t.key == "header_global_search_input")
-    search_box.set_value("Intake_Registration_Form")
-    at.run()
-    assert not at.exception
+    # Simulate user uploading and recognizing a document
+    note_img = tmp_path / "user_upload.png"
+    render_test_note_image(["Author: Raguram", "Date: 02/12/2026", "Email: ragu@example.org"], note_img)
+    doc = ingest_uploaded_document(
+        filename="user_upload.png",
+        file_bytes=note_img.read_bytes(),
+        category="Academic Notes",
+        ocr_engine=ENGINE_TESSERACT,
+        db_path=db_file,
+    )
+    process_document_ocr(doc.id, ocr_engine=ENGINE_TESSERACT, db_path=db_file)
 
-    # Verify Transcription page saves correction
-    nav_tr = next(b for b in at.button if b.key == "nav_transcription")
-    nav_tr.click()
-    at.run()
-    assert not at.exception
+    # Navigate all 7 pages with active document data
+    for nav_key in (
+        "nav_overview",
+        "nav_workspace",
+        "nav_transcription",
+        "nav_archive",
+        "nav_batch",
+        "nav_analytics",
+        "nav_settings",
+    ):
+        btn = next(b for b in at.button if b.key == nav_key)
+        btn.click()
+        at.run()
+        assert not at.exception, f"Exception rendered with data on {nav_key}: {at.exception}"
+
+    remove_document_and_files(doc.id, db_path=db_file)

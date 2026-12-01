@@ -70,12 +70,11 @@ def render_workspace_page(search_query: str = "") -> None:
         with st.container(border=True):
             st.markdown('<div class="lekhivra-section-heading" style="margin-bottom:8px;">Document Input & Preview</div>', unsafe_allow_html=True)
 
-            with st.expander("Upload New Document (JPG, JPEG, PNG, TIFF, PDF)", expanded=(active_doc is None)):
+            with st.expander("Upload New Document", expanded=(active_doc is None)):
                 uploaded = st.file_uploader(
-                    "Choose a file to load into Workspace",
+                    "Choose a file",
                     type=["jpg", "jpeg", "png", "tif", "tiff", "pdf"],
                     key="ws_file_uploader",
-                    help=f"Max size: {max_mb}MB",
                 )
                 u1, u2 = st.columns([1.2, 1])
                 with u1:
@@ -108,9 +107,6 @@ def render_workspace_page(search_query: str = "") -> None:
                     """
                     <div class="lekhivra-empty-state">
                         <div style="font-size:14px;font-weight:600;color:#172B4D;">No document selected</div>
-                        <div style="font-size:13px;color:#52657D;margin-top:4px;">
-                            Upload a JPG, JPEG, PNG, TIFF, or PDF file above to inspect pages and run recognition.
-                        </div>
                     </div>
                     """,
                     unsafe_allow_html=True,
@@ -119,7 +115,7 @@ def render_workspace_page(search_query: str = "") -> None:
                 page_transform = {}
             else:
                 pages = get_document_pages(active_doc.id)
-                st.caption(f"Document: **{active_doc.filename}** | Total Pages: **{active_doc.page_count}**")
+                st.caption(f"**{active_doc.filename}** • {active_doc.page_count} page(s)")
                 live_opts = st.session_state.get("ws_live_preprocess_opts")
                 current_page_num, page_transform = render_document_viewer(
                     doc_id=active_doc.id,
@@ -143,7 +139,6 @@ def render_workspace_page(search_query: str = "") -> None:
                 options=engines,
                 index=engines.index(cur_engine),
                 key="ws_ocr_engine",
-                help="Auto uses Microsoft TrOCR (microsoft/trocr-base-handwritten) for English Handwriting Recognition and Tesseract v5 for Printed Text OCR.",
             )
 
             default_mode = active_doc.recognition_mode if active_doc else settings.get("default_recognition_mode", "Handwriting Recognition")
@@ -163,12 +158,11 @@ def render_workspace_page(search_query: str = "") -> None:
                 if cur_lang not in lang_codes:
                     cur_lang = lang_codes[0]
                 language = st.selectbox(
-                    "Installed Model Language",
+                    "Language",
                     options=lang_codes,
                     index=lang_codes.index(cur_lang),
                     format_func=lambda code: lang_options[code],
                     key="ws_lang",
-                    help="Only languages detected in your local Tesseract tessdata directory are listed.",
                 )
             else:
                 language = "eng"
@@ -239,15 +233,9 @@ def render_workspace_page(search_query: str = "") -> None:
                     unsafe_allow_html=True,
                 )
                 if active_doc.status == "Failed" and active_doc.error_message:
-                    st.error(f"Last run failed: {active_doc.error_message}")
+                    st.error(active_doc.error_message)
                 elif active_doc.status == "Completed with warnings" and active_doc.error_message:
                     st.warning(active_doc.error_message)
-                elif active_doc.status == "Completed" and active_doc.processing_time_sec is not None:
-                    st.caption(f"Last run completed in {active_doc.processing_time_sec:.2f}s across {active_doc.page_count} page(s).")
-
-            if should_use_trocr(ocr_engine, recognition_mode, language):
-                cache_note = "cached locally" if diag.get("trocr_cached") else "first run downloads ~1.3 GB model"
-                st.caption(f"Active handwriting model: `{diag.get('trocr_model_id')}` with OpenCV line segmentation ({cache_note}).")
 
             start_disabled = (active_doc is None) or (not diag["available"])
             if st.button("Start Recognition", key="ws_start_ocr", type="primary", disabled=start_disabled, use_container_width=True):

@@ -145,7 +145,7 @@ See [QUICKSTART.md](QUICKSTART.md) for manual PowerShell commands.
 run.bat
 ```
 
-Open **http://localhost:8501** in your browser. Click **View Demo** on the Overview Welcome Banner to generate and run OCR on the 4 built-in sample documents immediately.
+Open **http://localhost:8501** in your browser. Click **Upload Document** or open **Workspace** to upload your own handwritten scans or files from `data/test_data/`.
 
 ## 11. Environment Variables & `.env.example`
 
@@ -155,15 +155,15 @@ Copy `.env.example` to `.env` (done automatically by `setup.bat`):
 - `LEKHIVRA_STORAGE_DIR` — Runtime directory for uploads/pages/thumbnails (default: `storage`)
 - `LEKHIVRA_MAX_UPLOAD_MB` — Maximum upload size in MB (default: `20`)
 - `TESSERACT_CMD` — Optional explicit path to `tesseract.exe`
-- `LEKHIVRA_AUTO_SEED_DEMO` — `false` by default (keeps empty workspace until user uploads or clicks **View Demo**)
+- `LEKHIVRA_TROCR_MODEL` — Hugging Face model ID for local TrOCR handwriting recognition (default: `microsoft/trocr-base-handwritten`)
 
-## 12. Dataset & Sample Data Setup
+## 12. Test Data Setup (`data/test_data/`)
 
-The sample documents in `data/samples/` (`Handwritten_Notes_IAM_01.png`, `Handwritten_Meeting_IAM_02.jpg`, `Handwritten_Essay_IAM_03.png`, `Handwritten_Manuscript_IAM.pdf`) contain authentic human pen-on-paper handwritten scans sourced from the **IAM Handwriting Database** (`Teklia/IAM-line` test split). See [data/README.md](data/README.md) for attribution and details.
+Nine real-world documents (`PNG`, `JPG`, `TIFF`, `PDF`) from the **IAM Handwriting Database** (`Teklia/IAM-line`) and **FUNSD** (`nielsr/funsd`) are stored in `data/test_data/` for manual upload testing. The app starts with an empty workspace until you upload documents. See [data/README.md](data/README.md).
 
 ## 13. Example Usage
 
-1. Upload `Handwritten_Notes_IAM_01.png` (or any photo/PDF of handwritten notes) in **Workspace** with mode `Handwriting Recognition` and engine `Auto (TrOCR Handwriting + Tesseract Printed)`.
+1. Upload `data/test_data/01_real_handwritten_letter_iam.png` (or any photo/PDF of handwritten notes) in **Workspace** with mode `Handwriting Recognition` and engine `Auto (TrOCR Handwriting + Tesseract Printed)`.
 2. Toggle **Original** vs **Processed** to verify deskew and contrast enhancement.
 3. Click **Start Recognition** → open **Transcription Editor** → review/edit the line-by-line TrOCR output side-by-side with the handwritten scan and export as `JSON`, `TXT`, `CSV`, `MD`, or `PDF`.
 

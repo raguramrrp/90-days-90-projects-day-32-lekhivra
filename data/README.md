@@ -1,25 +1,17 @@
-# LEKHIVRA Sample Dataset Documentation
+# LEKHIVRA Test Data (`data/test_data/`)
 
-## Origin & Attribution
-
-The sample documents in `data/samples/` contain **authentic human pen-on-paper handwriting** sourced from the **IAM Handwriting Database** (`Teklia/IAM-line` test split via Hugging Face Datasets Server), plus a multi-page handwritten PDF compiled from those real handwritten pages.
-
-- **Dataset:** IAM Handwriting Database (`Teklia/IAM-line` test split)
-- **Original Source:** Research Group on Computer Vision and Artificial Intelligence (FKI), University of Bern (non-commercial research / demonstration use)
+This folder holds **9 real-world documents** across all formats supported by LEKHIVRA (`PNG`, `JPG`, `TIFF`, `PDF`) for manual upload and testing. None of these files are preloaded into the application automatically—the workspace starts empty until you upload a document.
 
 ## Included Files
 
-| Filename | Format | Pages | Category | Description |
+| Filename | Format | Pages | Source | Recommended Mode |
 |---|---|---|---|---|
-| `Handwritten_Notes_IAM_01.png` | PNG | 1 | Academic Notes | 6 genuine human handwritten lines from IAM test split |
-| `Handwritten_Meeting_IAM_02.jpg` | JPG | 1 | Meeting Notes | 6 genuine human handwritten lines (multi-writer IAM scans) |
-| `Handwritten_Essay_IAM_03.png` | PNG | 1 | Letters | 6 genuine human handwritten lines from IAM test split |
-| `Handwritten_Manuscript_IAM.pdf` | PDF | 2 | Reports | 2-page PDF containing real scanned human handwritten pages |
-
-## Demo Loading
-
-Click **View Demo** on the **Overview** page or run:
-
-```powershell
-.\.venv\Scripts\python.exe -c "from services.sample_data import load_demo_dataset; print(load_demo_dataset())"
-```
+| `01_real_handwritten_letter_iam.png` | PNG | 1 | IAM Handwriting Database (`Teklia/IAM-line`) | `Handwriting Recognition` |
+| `02_real_handwritten_notes_iam.jpg` | JPG | 1 | IAM Handwriting Database (1.1° tilt) | `Handwriting Recognition` |
+| `03_real_scanned_form_funsd.png` | PNG | 1 | FUNSD Scanned Forms (`nielsr/funsd`) | `Printed Text OCR` |
+| `04_real_handwritten_scan.tiff` | TIFF | 2 | IAM Handwriting Database (multi-page TIFF) | `Handwriting Recognition` |
+| `05_real_handwritten_multipage.pdf` | PDF | 2 | Page 1: IAM handwriting, Page 2: FUNSD form | `Handwriting Recognition` / Batch |
+| `06_handwritten_notes_iam.png` | PNG | 1 | IAM Handwriting Database | `Handwriting Recognition` |
+| `07_handwritten_meeting_iam.jpg` | JPG | 1 | IAM Handwriting Database | `Handwriting Recognition` |
+| `08_handwritten_essay_iam.png` | PNG | 1 | IAM Handwriting Database | `Handwriting Recognition` |
+| `09_handwritten_manuscript_iam.pdf` | PDF | 2 | IAM Handwriting Database (multi-page PDF) | `Handwriting Recognition` |

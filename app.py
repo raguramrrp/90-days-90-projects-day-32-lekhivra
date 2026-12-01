@@ -8,10 +8,8 @@ import streamlit as st
 
 from components.header import render_top_header
 from components.sidebar import render_sidebar
-from config.settings import ASSETS_DIR, AUTO_SEED_DEMO, ensure_storage_dirs
+from config.settings import ASSETS_DIR, ensure_storage_dirs
 from database.models import init_db
-from database.repository import list_documents
-from services.sample_data import generate_sample_files, load_demo_dataset
 from views.analytics import render_analytics_page
 from views.archive import render_archive_page
 from views.batch_processing import render_batch_processing_page
@@ -56,11 +54,6 @@ def main() -> None:
     if "lekhivra_bootstrapped" not in st.session_state:
         ensure_storage_dirs()
         init_db()
-        generate_sample_files()
-        if AUTO_SEED_DEMO:
-            docs, _ = list_documents(limit=1)
-            if not docs:
-                load_demo_dataset()
         st.session_state.lekhivra_bootstrapped = True
 
     active_page = render_sidebar()

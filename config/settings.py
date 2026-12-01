@@ -12,7 +12,7 @@ load_dotenv(BASE_DIR / ".env")
 
 ASSETS_DIR = BASE_DIR / "assets"
 DATA_DIR = BASE_DIR / "data"
-SAMPLES_DIR = DATA_DIR / "samples"
+TEST_DATA_DIR = DATA_DIR / "test_data"
 STORAGE_DIR = Path(os.getenv("LEKHIVRA_STORAGE_DIR", str(BASE_DIR / "storage")))
 if not STORAGE_DIR.is_absolute():
     STORAGE_DIR = BASE_DIR / STORAGE_DIR
@@ -30,7 +30,6 @@ if not DB_PATH.is_absolute():
 DEFAULT_MAX_UPLOAD_MB = int(os.getenv("LEKHIVRA_MAX_UPLOAD_MB", "20"))
 TESSERACT_CMD = os.getenv("TESSERACT_CMD", "").strip()
 TROCR_MODEL_ID = os.getenv("LEKHIVRA_TROCR_MODEL", "microsoft/trocr-base-handwritten").strip()
-AUTO_SEED_DEMO = os.getenv("LEKHIVRA_AUTO_SEED_DEMO", "false").strip().lower() == "true"
 
 SUPPORTED_EXTENSIONS = {"jpg", "jpeg", "png", "tif", "tiff", "pdf"}
 
@@ -149,6 +148,5 @@ def ensure_storage_dirs() -> None:
         PROCESSED_DIR,
         THUMBNAILS_DIR,
         EXPORTS_DIR,
-        SAMPLES_DIR,
     ):
         directory.mkdir(parents=True, exist_ok=True)

@@ -18,7 +18,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
-.\.venv\Scripts\python.exe -c "from database.models import init_db; from services.sample_data import generate_sample_files; init_db(); generate_sample_files()"
+.\.venv\Scripts\python.exe -c "from database.models import init_db; init_db()"
 ```
 
 ## 4. Launch the Application

@@ -1,4 +1,4 @@
-"""Page 1 — Overview Dashboard matching the LEKHIVRA reference composition."""
+"""Page 1 — Overview Dashboard."""
 
 from __future__ import annotations
 
@@ -21,15 +21,12 @@ from services.document_service import (
     process_document_ocr,
     remove_document_and_files,
 )
-from services.sample_data import load_demo_dataset
 
 
-@st.dialog("Upload Document to LEKHIVRA")
+@st.dialog("Upload Document")
 def _upload_document_dialog() -> None:
-    """Real file upload modal triggered from the Welcome banner."""
+    """File upload modal triggered from the Welcome banner."""
     settings = get_all_settings()
-    max_mb = int(settings.get("max_upload_mb", "20"))
-    st.caption(f"Upload a handwritten or printed document (JPG, JPEG, PNG, TIFF, PDF • Max {max_mb}MB).")
     uploaded = st.file_uploader(
         "Select document file",
         type=["jpg", "jpeg", "png", "tif", "tiff", "pdf"],
@@ -105,19 +102,10 @@ def render_overview_page(search_query: str = "") -> None:
                 """,
                 unsafe_allow_html=True,
             )
-            b1, b2, _ = st.columns([1.15, 1.0, 1.4])
+            b1, _ = st.columns([1.15, 2.4])
             with b1:
                 if st.button("Upload Document", key="ov_banner_upload", type="primary", use_container_width=True):
                     _upload_document_dialog()
-            with b2:
-                if st.button("View Demo", key="ov_banner_demo", type="secondary", use_container_width=True):
-                    with st.spinner("Generating sample handwritten documents and running local OCR..."):
-                        added = load_demo_dataset()
-                    if added > 0:
-                        st.toast(f"Loaded and OCR-processed {added} sample document(s).", icon="✅")
-                    else:
-                        st.toast("Sample demo documents are already loaded in your workspace.", icon="ℹ️")
-                    st.rerun()
         with wb_right:
             st.markdown(f'<div class="lekhivra-welcome-art">{art_svg}</div>', unsafe_allow_html=True)
 
@@ -134,7 +122,6 @@ def render_overview_page(search_query: str = "") -> None:
             icon_bg="#E8F2FC",
             icon_color="#267EAD",
             delta_pct=deltas.get("documents"),
-            subtext="Empty workspace" if kpis["total_documents"] == 0 else "",
         )
     with m2:
         render_metric_card(
@@ -185,24 +172,20 @@ def render_overview_page(search_query: str = "") -> None:
                     st.session_state.active_page = "Archive"
                     st.rerun()
 
-            recent_docs, total_recent = list_documents(search_query=search_query, limit=5)
+            recent_docs, _ = list_documents(search_query=search_query, limit=5)
 
             if not recent_docs:
                 st.markdown(
                     """
                     <div class="lekhivra-empty-state">
-                        <div style="font-size: 14.5px; font-weight: 600; color: #172B4D; margin-bottom: 4px;">
-                            No documents processed yet
-                        </div>
-                        <div style="font-size: 13px; color: #52657D;">
-                            Upload a handwritten note, scanned form, or PDF below, or click <strong>View Demo</strong> above to process sample documents.
+                        <div style="font-size: 14.5px; font-weight: 600; color: #172B4D;">
+                            No documents uploaded yet
                         </div>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
             else:
-                # Header row
                 h_cols = st.columns([0.46, 1.65, 1.02, 1.05, 0.95, 1.42])
                 h_cols[0].markdown("**File**")
                 h_cols[1].markdown("**Document Name**")
@@ -236,7 +219,7 @@ def render_overview_page(search_query: str = "") -> None:
                     with r_cols[5]:
                         a1, a2 = st.columns([1.1, 0.9])
                         with a1:
-                            if st.button("View", key=f"ov_tr_{doc.id}", help="View transcription", use_container_width=True):
+                            if st.button("View", key=f"ov_tr_{doc.id}", use_container_width=True):
                                 st.session_state.selected_doc_id = doc.id
                                 st.session_state.active_page = "Transcription"
                                 st.rerun()
@@ -287,9 +270,6 @@ def render_overview_page(search_query: str = "") -> None:
                     """
                     <div class="lekhivra-empty-state" style="padding: 36px 16px;">
                         <div style="font-size: 13.5px; font-weight: 600; color: #172B4D;">No processing activity in this window</div>
-                        <div style="font-size: 12.5px; color: #52657D; margin-top: 4px;">
-                            Processed and manually corrected document counts will plot here automatically.
-                        </div>
                     </div>
                     """,
                     unsafe_allow_html=True,
@@ -326,7 +306,6 @@ def render_overview_page(search_query: str = "") -> None:
                 if st.button("Check Analytics", key="qa_analytics", use_container_width=True):
                     st.session_state.active_page = "Analytics"
                     st.rerun()
-            st.caption("Navigate directly to processing, editing, repository search, or usage metrics.")
 
     with b_right:
         shield_svg = svg_icon("shield-check", color="#15966B", size=24)
@@ -340,7 +319,7 @@ def render_overview_page(search_query: str = "") -> None:
                 </div>
                 <div class="lekhivra-privacy-title">Your documents are safe!</div>
                 <p class="lekhivra-privacy-text">
-                    Processed locally with your privacy in mind. All OCR inference and file storage stay on your workstation.
+                    Processed locally on your machine.
                 </p>
             </div>
             """,

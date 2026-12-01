@@ -1,8 +1,7 @@
 # LEKHIVRA — User Guide
 
 ## 1. Overview Dashboard
-- Click **View Demo** on the Welcome Banner to generate and process 4 realistic sample documents (3 handwritten-style notes/forms and 1 multi-page PDF report).
-- Click **Upload Document** to open the upload dialog, select a file (`JPG`, `JPEG`, `PNG`, `TIFF`, `PDF`), assign a category, and optionally run OCR immediately.
+- Click **Upload Document** on the Welcome Banner (or use the bottom dropzone) to upload a `JPG`, `JPEG`, `PNG`, `TIFF`, or `PDF` document, assign a category, and optionally run OCR immediately.
 - Use the **Document Analytics** range selector (`Last 7 Days` / `Last 30 Days`) to view real processed vs. corrected document counts.
 
 ## 2. Document Workspace

@@ -31,10 +31,7 @@ def render_transcription_page(search_query: str = "") -> None:
         st.markdown(
             """
             <div class="lekhivra-empty-state">
-                <div style="font-size:15px;font-weight:600;color:#172B4D;">No documents available for transcription</div>
-                <div style="font-size:13px;color:#52657D;margin-top:4px;">
-                    Upload and recognize a document in the Workspace first, or load the sample documents from Overview.
-                </div>
+                <div style="font-size:15px;font-weight:600;color:#172B4D;">No documents available</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -164,7 +161,6 @@ def render_transcription_page(search_query: str = "") -> None:
                     value=corrected_page_text,
                     height=370,
                     key=editor_key,
-                    help="Edit paragraphs directly. Click Save Correction to persist changes and update extracted fields.",
                 )
                 b_save, b_reset = st.columns([1.2, 1])
                 with b_save:
@@ -262,7 +258,7 @@ def render_transcription_page(search_query: str = "") -> None:
             st.markdown('<div class="lekhivra-section-heading" style="margin-bottom:8px;">Correction History</div>', unsafe_allow_html=True)
             history = get_correction_history(doc.id, page_number=current_page_num)
             if not history:
-                st.caption("No manual edits recorded for this page yet. Saving an edit will log a revision here.")
+                st.caption("No edits recorded for this page yet.")
             else:
                 for entry in history[:6]:
                     ts = entry.created_at.strftime("%b %d, %Y %H:%M:%S") if entry.created_at else ""

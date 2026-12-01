@@ -1,4 +1,4 @@
-"""End-to-end tests for validation, PDF/image ingestion, and local Tesseract OCR."""
+"""End-to-end tests for validation, PDF/image ingestion, and local OCR/TrOCR."""
 
 from __future__ import annotations
 
@@ -6,13 +6,14 @@ import json
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from database.models import init_db
 from ocr.document_loader import validate_uploaded_file
 from ocr.engine import ENGINE_AUTO, ENGINE_TESSERACT, get_engine_diagnostics, get_language_options
 from ocr.line_segmenter import segment_handwritten_lines
 from services.document_service import ingest_uploaded_document, process_document_ocr, remove_document_and_files
-from services.sample_data import _render_notebook_page, _render_sample_pdf
+from tests.helpers import render_test_note_image, render_test_pdf
 
 
 def test_file_validation_rejects_invalid_inputs() -> None:
@@ -32,7 +33,7 @@ def test_file_validation_rejects_invalid_inputs() -> None:
 def test_end_to_end_image_and_pdf_ocr(tmp_path: Path) -> None:
     diag = get_engine_diagnostics()
     if not diag["available"]:
-        pytest.skip("Tesseract OCR binary not installed on host.")
+        pytest.skip("No OCR engine available on host.")
 
     langs = get_language_options()
     assert "eng" in langs
@@ -41,13 +42,13 @@ def test_end_to_end_image_and_pdf_ocr(tmp_path: Path) -> None:
     init_db(db_file)
 
     img_path = tmp_path / "note.png"
-    _render_notebook_page(
+    render_test_note_image(
         [
             "Author: Ananya Krishnan",
             "Date: 18/11/2026",
             "Email: ananya.k@university.edu",
             "Phone: +91 98401 22410",
-            "Handwritten OCR pipeline test.",
+            "Document OCR pipeline check.",
         ],
         img_path,
     )
@@ -69,19 +70,18 @@ def test_end_to_end_image_and_pdf_ocr(tmp_path: Path) -> None:
     fields = json.loads(processed.extracted_fields_json)
     assert "Email" in fields
 
-    # Verify OpenCV line segmentation and TrOCR on authentic human IAM handwriting
-    iam_sample = Path(__file__).resolve().parent.parent / "data" / "samples" / "Handwritten_Notes_IAM_01.png"
-    assert iam_sample.exists()
-    from PIL import Image
+    # Verify OpenCV line segmentation and TrOCR on real IAM handwritten scan
+    iam_file = Path(__file__).resolve().parent.parent / "data" / "test_data" / "06_handwritten_notes_iam.png"
+    assert iam_file.exists()
 
-    with Image.open(iam_sample) as iam_img:
+    with Image.open(iam_file) as iam_img:
         seg_lines = segment_handwritten_lines(iam_img)
     assert len(seg_lines) == 6
 
     if diag.get("trocr_available") and diag.get("trocr_cached"):
         hw_doc = ingest_uploaded_document(
-            filename=iam_sample.name,
-            file_bytes=iam_sample.read_bytes(),
+            filename=iam_file.name,
+            file_bytes=iam_file.read_bytes(),
             category="Academic Notes",
             ocr_engine=ENGINE_AUTO,
             recognition_mode="Handwriting Recognition",
@@ -94,7 +94,7 @@ def test_end_to_end_image_and_pdf_ocr(tmp_path: Path) -> None:
 
     # Multi-page PDF ingestion & OCR
     pdf_path = tmp_path / "report.pdf"
-    _render_sample_pdf(
+    render_test_pdf(
         [
             "QUARTERLY REPORT",
             "Prepared By: Vikramaditya Rao",
@@ -107,13 +107,14 @@ def test_end_to_end_image_and_pdf_ocr(tmp_path: Path) -> None:
         filename="report.pdf",
         file_bytes=pdf_path.read_bytes(),
         category="Reports",
+        ocr_engine=ENGINE_TESSERACT,
         recognition_mode="Printed Text OCR",
         preprocessing_preset="Printed Document",
         db_path=db_file,
     )
     assert pdf_doc.page_count == 2
 
-    pdf_proc = process_document_ocr(pdf_doc.id, db_path=db_file)
+    pdf_proc = process_document_ocr(pdf_doc.id, ocr_engine=ENGINE_TESSERACT, db_path=db_file)
     assert pdf_proc.status == "Completed"
     assert "REPORT" in pdf_proc.ai_text.upper()
     assert "PAGE 2" in pdf_proc.ai_text.upper()

@@ -98,9 +98,6 @@ def render_analytics_page(search_query: str = "") -> None:
             """
             <div class="lekhivra-empty-state">
                 <div style="font-size:15px;font-weight:600;color:#172B4D;">No analytics data in the selected window</div>
-                <div style="font-size:13px;color:#52657D;margin-top:4px;">
-                    Process documents in Workspace or Batch Processing to view real database trends and duration charts.
-                </div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -138,5 +135,3 @@ def render_analytics_page(search_query: str = "") -> None:
             st.caption("No manual transcription corrections logged in this period.")
         else:
             st.plotly_chart(build_correction_activity_chart(breakdowns["corrections"], height=250), use_container_width=True, config={"displayModeBar": False})
-
-    st.caption("Note: LEKHIVRA reports observed processing metrics from SQLite records and does not fabricate OCR accuracy without ground-truth evaluation text.")

@@ -1,8 +1,8 @@
 # LEKHIVRA — 90-Second Portfolio Demonstration Script
 
 1. **Overview Dashboard (0:00 – 0:20)**
-   - Point out the clean LEKHIVRA SaaS workspace shell, brand mark, 7-item navigation sidebar, compact top header with global search, notifications, and profile popover.
-   - Show the Welcome Banner and click **View Demo** to ingest and process the 4 local sample documents (handwritten notes, intake form, meeting minutes, and 2-page PDF report) through the real OpenCV + Tesseract pipeline.
+   - Point out the clean LEKHIVRA workspace shell, brand mark, 7-item navigation sidebar, and compact top header with global search, notifications, and profile popover.
+   - Click **Upload Document** on the Welcome Banner and upload a handwritten page (for example from `data/test_data/01_real_handwritten_letter_iam.png`).
    - Highlight the live KPI cards, Recent Documents table, and Plotly Processed vs. Corrected chart.
 
 2. **Document Workspace (0:20 – 0:45)**

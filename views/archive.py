@@ -119,10 +119,7 @@ def render_archive_page(search_query: str = "") -> None:
             st.markdown(
                 """
                 <div class="lekhivra-empty-state">
-                    <div style="font-size:14.5px;font-weight:600;color:#172B4D;">No matching documents found</div>
-                    <div style="font-size:13px;color:#52657D;margin-top:4px;">
-                        Try clearing filters or upload a document to start building your archive.
-                    </div>
+                    <div style="font-size:14.5px;font-weight:600;color:#172B4D;">No documents found</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
