@@ -195,10 +195,6 @@ See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for solutions to Tesserac
 - Building a modular OpenCV + Tesseract document preprocessing and PDF rasterization pipeline
 - Auditing manual corrections with SQLite history tracking and unified diffs
 
-## 20. Relevant Technical Skills & Keywords
-
-`Python`, `Streamlit`, `OpenCV`, `Tesseract OCR`, `Computer Vision`, `Document Intelligence`, `PyPDFium2`, `SQLAlchemy`, `SQLite`, `Plotly`, `Pytest`, `Responsive UI/UX`, `Windows Automation`
-
-## 21. License & Attribution
+## 20. License & Attribution
 
 Released under the [MIT License](LICENSE). Built as Day 32 of the **90 Days – 90 Projects Challenge**.
