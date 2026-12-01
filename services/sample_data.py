@@ -108,15 +108,20 @@ SAMPLE_DOCUMENTS_SPEC = [
 ]
 
 
-def _load_handwriting_or_clean_font(size: int) -> ImageFont.ImageFont:
-    """Pick a realistic handwriting-like or clean sans font available on Windows."""
-    candidates = [
-        r"C:\Windows\Fonts\segoepr.ttf",   # Segoe Print (handwriting style!)
-        r"C:\Windows\Fonts\segoesc.ttf",   # Segoe Script
-        r"C:\Windows\Fonts\comic.ttf",
-        r"C:\Windows\Fonts\calibri.ttf",
-        r"C:\Windows\Fonts\arial.ttf",
-    ]
+def _load_handwriting_or_clean_font(size: int, cursive: bool = False) -> ImageFont.ImageFont:
+    """Pick a realistic cursive or print handwriting font available on Windows."""
+    if cursive:
+        candidates = [
+            r"C:\Windows\Fonts\segoesc.ttf",   # Segoe Script (cursive handwriting)
+            r"C:\Windows\Fonts\segoepr.ttf",
+            r"C:\Windows\Fonts\calibri.ttf",
+        ]
+    else:
+        candidates = [
+            r"C:\Windows\Fonts\segoepr.ttf",   # Segoe Print
+            r"C:\Windows\Fonts\segoesc.ttf",
+            r"C:\Windows\Fonts\calibri.ttf",
+        ]
     for path in candidates:
         if Path(path).exists():
             try:
@@ -126,8 +131,14 @@ def _load_handwriting_or_clean_font(size: int) -> ImageFont.ImageFont:
     return ImageFont.load_default()
 
 
-def _render_notebook_page(lines: list[str], out_path: Path, seed: int = 42, slight_skew: float = 0.0) -> Path:
-    """Render a realistic ruled-notebook image with subtle paper texture and ink."""
+def _render_notebook_page(
+    lines: list[str],
+    out_path: Path,
+    seed: int = 42,
+    slight_skew: float = 0.0,
+    cursive: bool = False,
+) -> Path:
+    """Render a realistic ruled-notebook image with subtle paper texture and fountain-pen ink."""
     rng = random.Random(seed)
     width, height = 1240, 1520
     # Warm off-white paper
@@ -135,18 +146,18 @@ def _render_notebook_page(lines: list[str], out_path: Path, seed: int = 42, slig
     draw = ImageDraw.Draw(img)
 
     # Ruled lines and left margin
-    for y in range(130, height - 80, 56):
+    for y in range(130, height - 80, 62):
         draw.line([(70, y), (width - 70, y)], fill=(214, 226, 240), width=2)
     draw.line([(135, 60), (135, height - 60)], fill=(235, 185, 185), width=2)
 
-    font = _load_handwriting_or_clean_font(34)
-    y_cursor = 92
+    font = _load_handwriting_or_clean_font(34 if cursive else 34, cursive=cursive)
+    y_cursor = 88
     for line in lines:
-        jitter_x = rng.randint(-2, 3)
-        jitter_y = rng.randint(-1, 2)
+        jitter_x = rng.randint(-3, 4)
+        jitter_y = rng.randint(-2, 2)
         ink_color = (26, 44, 78)  # Fountain-pen navy ink
         draw.text((155 + jitter_x, y_cursor + jitter_y), line, fill=ink_color, font=font)
-        y_cursor += 56
+        y_cursor += 62
 
     if slight_skew:
         img = img.rotate(slight_skew, expand=False, fillcolor=(244, 246, 249))
@@ -190,7 +201,7 @@ def _render_sample_pdf(lines: list[str], out_path: Path) -> Path:
     return out_path
 
 
-def generate_sample_files(samples_dir: Path | None = None) -> list[dict]:
+def generate_sample_files(samples_dir: Path | None = None, force: bool = False) -> list[dict]:
     """Ensure sample handwritten/printed files exist in data/samples/."""
     ensure_storage_dirs()
     target_dir = samples_dir or SAMPLES_DIR
@@ -199,12 +210,13 @@ def generate_sample_files(samples_dir: Path | None = None) -> list[dict]:
     generated = []
     for idx, spec in enumerate(SAMPLE_DOCUMENTS_SPEC):
         dest = target_dir / spec["filename"]
-        if not dest.exists():
+        if force or not dest.exists():
             if dest.suffix.lower() == ".pdf":
                 _render_sample_pdf(spec["lines"], dest)
             else:
                 skew = 1.2 if idx == 2 else (-0.8 if idx == 0 else 0.0)
-                _render_notebook_page(spec["lines"], dest, seed=100 + idx, slight_skew=skew)
+                use_cursive = idx in (1, 2)
+                _render_notebook_page(spec["lines"], dest, seed=100 + idx, slight_skew=skew, cursive=use_cursive)
         generated.append({**spec, "path": dest})
     return generated
 

@@ -6,7 +6,7 @@ import streamlit as st
 
 from config.settings import DEFAULT_MAX_UPLOAD_MB, DOCUMENT_CATEGORIES
 from database.repository import get_all_settings
-from ocr.engine import get_language_options
+from ocr.engine import ENGINE_AUTO, get_language_options
 from services.document_service import ingest_uploaded_document, process_document_ocr
 
 
@@ -46,7 +46,7 @@ def render_quick_upload_panel(key_prefix: str = "overview_upload", auto_process:
                             filename=uploaded.name,
                             file_bytes=uploaded.getvalue(),
                             category=category,
-                            ocr_engine=settings.get("default_ocr_engine", "Tesseract OCR (Local)"),
+                            ocr_engine=settings.get("default_ocr_engine", ENGINE_AUTO),
                             recognition_mode=settings.get("default_recognition_mode", "Handwriting Recognition"),
                             language=default_lang,
                             preprocessing_preset=settings.get("default_preset", "Handwritten Notes"),

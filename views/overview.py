@@ -13,7 +13,7 @@ from components.status_badge import render_category_badge_html, render_status_ba
 from components.uploader import render_quick_upload_panel
 from config.settings import DOCUMENT_CATEGORIES
 from database.repository import get_all_settings, list_documents
-from ocr.engine import get_language_options
+from ocr.engine import ENGINE_AUTO, get_language_options
 from services.analytics_service import compute_dashboard_kpis, get_processing_trend_df
 from services.document_service import (
     build_document_export,
@@ -58,6 +58,7 @@ def _upload_document_dialog() -> None:
                         filename=uploaded.name,
                         file_bytes=uploaded.getvalue(),
                         category=category,
+                        ocr_engine=settings.get("default_ocr_engine", ENGINE_AUTO),
                         recognition_mode=mode,
                         language=lang,
                         preprocessing_preset=settings.get("default_preset", "Handwritten Notes"),

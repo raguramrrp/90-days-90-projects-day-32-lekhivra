@@ -21,7 +21,7 @@ from services.document_service import ingest_uploaded_document, process_document
 def enqueue_and_run_batch(
     files: list[tuple[str, bytes]],
     category: str = "General",
-    ocr_engine: str = "Tesseract OCR (Local)",
+    ocr_engine: str = "Auto (TrOCR Handwriting + Tesseract Printed)",
     recognition_mode: str = "Handwriting Recognition",
     language: str = "eng",
     preprocessing_preset: str = "Handwritten Notes",
@@ -81,6 +81,7 @@ def enqueue_and_run_batch(
         try:
             doc = process_document_ocr(
                 item.document_id,
+                ocr_engine=ocr_engine,
                 recognition_mode=recognition_mode,
                 language=language,
                 preprocessing_preset=preprocessing_preset,

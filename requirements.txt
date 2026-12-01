@@ -11,3 +11,5 @@ SQLAlchemy>=2.0.35
 reportlab>=4.2.0
 python-dotenv>=1.0.1
 pytest>=8.3.0
+torch>=2.5.0
+transformers>=4.45.0

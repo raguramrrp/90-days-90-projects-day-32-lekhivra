@@ -29,6 +29,7 @@ if not DB_PATH.is_absolute():
 
 DEFAULT_MAX_UPLOAD_MB = int(os.getenv("LEKHIVRA_MAX_UPLOAD_MB", "20"))
 TESSERACT_CMD = os.getenv("TESSERACT_CMD", "").strip()
+TROCR_MODEL_ID = os.getenv("LEKHIVRA_TROCR_MODEL", "microsoft/trocr-base-handwritten").strip()
 AUTO_SEED_DEMO = os.getenv("LEKHIVRA_AUTO_SEED_DEMO", "false").strip().lower() == "true"
 
 SUPPORTED_EXTENSIONS = {"jpg", "jpeg", "png", "tif", "tiff", "pdf"}
@@ -120,7 +121,7 @@ NAV_ITEMS = [
 ]
 
 DEFAULT_APP_SETTINGS = {
-    "default_ocr_engine": "Tesseract OCR (Local)",
+    "default_ocr_engine": "Auto (TrOCR Handwriting + Tesseract Printed)",
     "default_recognition_mode": "Handwriting Recognition",
     "default_preset": "Handwritten Notes",
     "default_language": "eng",

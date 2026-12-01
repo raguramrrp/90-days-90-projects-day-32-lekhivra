@@ -10,7 +10,7 @@ from components.document_viewer import render_document_viewer
 from components.status_badge import render_category_badge_html, render_status_badge_html
 from config.settings import DEFAULT_MAX_UPLOAD_MB, DOCUMENT_CATEGORIES, PREPROCESSING_PRESETS
 from database.repository import get_all_settings, get_document, get_document_pages, list_documents
-from ocr.engine import get_engine_diagnostics, get_language_options
+from ocr.engine import get_available_engines, get_engine_diagnostics, get_language_options, should_use_trocr
 from services.document_service import ingest_uploaded_document, process_document_ocr, resolve_preprocessing_options
 
 
@@ -134,6 +134,18 @@ def render_workspace_page(search_query: str = "") -> None:
         with st.container(border=True):
             st.markdown('<div class="lekhivra-section-heading" style="margin-bottom:10px;">Recognition Configuration</div>', unsafe_allow_html=True)
 
+            engines = get_available_engines()
+            cur_engine = active_doc.ocr_engine if active_doc and active_doc.ocr_engine in engines else settings.get("default_ocr_engine", engines[0])
+            if cur_engine not in engines:
+                cur_engine = engines[0]
+            ocr_engine = st.selectbox(
+                "Recognition Engine",
+                options=engines,
+                index=engines.index(cur_engine),
+                key="ws_ocr_engine",
+                help="Auto uses Microsoft TrOCR (microsoft/trocr-base-handwritten) for English Handwriting Recognition and Tesseract v5 for Printed Text OCR.",
+            )
+
             default_mode = active_doc.recognition_mode if active_doc else settings.get("default_recognition_mode", "Handwriting Recognition")
             mode_options = ["Handwriting Recognition", "Printed Text OCR"]
             mode_idx = mode_options.index(default_mode) if default_mode in mode_options else 0
@@ -233,14 +245,22 @@ def render_workspace_page(search_query: str = "") -> None:
                 elif active_doc.status == "Completed" and active_doc.processing_time_sec is not None:
                     st.caption(f"Last run completed in {active_doc.processing_time_sec:.2f}s across {active_doc.page_count} page(s).")
 
+            if should_use_trocr(ocr_engine, recognition_mode, language):
+                cache_note = "cached locally" if diag.get("trocr_cached") else "first run downloads ~1.3 GB model"
+                st.caption(f"Active handwriting model: `{diag.get('trocr_model_id')}` with OpenCV line segmentation ({cache_note}).")
+
             start_disabled = (active_doc is None) or (not diag["available"])
             if st.button("Start Recognition", key="ws_start_ocr", type="primary", disabled=start_disabled, use_container_width=True):
                 transforms = {current_page_num: page_transform} if page_transform else None
                 status_box = st.empty()
                 try:
-                    status_box.info("Processing: applying OpenCV preprocessing and running local OCR...")
+                    if should_use_trocr(ocr_engine, recognition_mode, language):
+                        status_box.info("Processing: segmenting handwritten lines and running TrOCR handwriting recognition...")
+                    else:
+                        status_box.info("Processing: applying OpenCV preprocessing and running Tesseract OCR...")
                     result_doc = process_document_ocr(
                         document_id=active_doc.id,
+                        ocr_engine=ocr_engine,
                         recognition_mode=recognition_mode,
                         language=language,
                         preprocessing_preset=preset,

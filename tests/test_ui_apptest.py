@@ -23,7 +23,7 @@ def test_app_all_pages_and_demo_workflow(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(db_models, "DB_PATH", db_file)
 
     app_path = Path(__file__).resolve().parent.parent / "app.py"
-    at = AppTest.from_file(str(app_path), default_timeout=45)
+    at = AppTest.from_file(str(app_path), default_timeout=240)
     at.run()
     assert not at.exception
 

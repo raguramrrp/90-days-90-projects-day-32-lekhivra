@@ -1,4 +1,4 @@
-"""Local OCR recognition engine built on Tesseract with dynamic capability detection."""
+"""Unified local OCR engine router supporting TrOCR (handwriting) and Tesseract (printed/multilingual)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,16 @@ from typing import Optional
 import pytesseract
 from PIL import Image
 
-from config.settings import TESSERACT_CMD
+from config.settings import TESSERACT_CMD, TROCR_MODEL_ID
+from ocr.trocr_engine import (
+    is_trocr_available,
+    is_trocr_cached_locally,
+    recognize_handwriting_trocr,
+)
+
+ENGINE_AUTO = "Auto (TrOCR Handwriting + Tesseract Printed)"
+ENGINE_TROCR = "TrOCR Handwriting (Local AI)"
+ENGINE_TESSERACT = "Tesseract OCR (Local)"
 
 LANGUAGE_DISPLAY_NAMES = {
     "eng": "English (eng)",
@@ -66,13 +75,16 @@ def resolve_tesseract_binary() -> Optional[str]:
 def get_installed_languages() -> list[str]:
     """Return languages actually installed in the local Tesseract runtime (excluding osd)."""
     binary = resolve_tesseract_binary()
-    if not binary:
-        return []
-    try:
-        langs = pytesseract.get_languages(config="")
-        return sorted([lang for lang in langs if lang not in {"osd", "equ"}])
-    except Exception:
-        return ["eng"]
+    langs: set[str] = set()
+    if binary:
+        try:
+            raw = pytesseract.get_languages(config="")
+            langs.update(lang for lang in raw if lang not in {"osd", "equ"})
+        except Exception:
+            langs.add("eng")
+    if is_trocr_available():
+        langs.add("eng")
+    return sorted(langs)
 
 
 def get_language_options() -> dict[str, str]:
@@ -83,21 +95,54 @@ def get_language_options() -> dict[str, str]:
     return {code: LANGUAGE_DISPLAY_NAMES.get(code, f"{code.upper()} ({code})") for code in installed}
 
 
+def get_available_engines() -> list[str]:
+    """Return actually available OCR engine options."""
+    engines: list[str] = []
+    trocr_ok = is_trocr_available()
+    tess_ok = bool(resolve_tesseract_binary())
+    if trocr_ok and tess_ok:
+        engines.append(ENGINE_AUTO)
+    if trocr_ok:
+        engines.append(ENGINE_TROCR)
+    if tess_ok:
+        engines.append(ENGINE_TESSERACT)
+    return engines or [ENGINE_TESSERACT]
+
+
+def should_use_trocr(ocr_engine: str, recognition_mode: str, language: str) -> bool:
+    """Decide whether a page should be decoded with TrOCR or Tesseract."""
+    if not is_trocr_available():
+        return False
+    if ocr_engine == ENGINE_TROCR:
+        return True
+    if ocr_engine == ENGINE_AUTO and recognition_mode == "Handwriting Recognition" and language == "eng":
+        return True
+    return False
+
+
 def get_engine_diagnostics() -> dict[str, object]:
-    """Inspect OCR engine availability and supported languages."""
+    """Inspect Tesseract and TrOCR availability, versions, and supported languages."""
     binary = resolve_tesseract_binary()
-    langs = get_installed_languages() if binary else []
+    langs = get_installed_languages()
     version = None
     if binary:
         try:
             version = str(pytesseract.get_tesseract_version())
         except Exception:
             version = "Detected"
+
+    trocr_ok = is_trocr_available()
+    trocr_cached = is_trocr_cached_locally(TROCR_MODEL_ID) if trocr_ok else False
+
     return {
-        "available": bool(binary),
+        "available": bool(binary) or trocr_ok,
+        "tesseract_available": bool(binary),
         "binary_path": binary or "Not found",
         "version": version or "Unavailable",
         "languages": langs,
+        "trocr_available": trocr_ok,
+        "trocr_cached": trocr_cached,
+        "trocr_model_id": TROCR_MODEL_ID,
     }
 
 
@@ -105,17 +150,31 @@ def recognize_page_image(
     image: Image.Image,
     recognition_mode: str = "Handwriting Recognition",
     language: str = "eng",
+    ocr_engine: str = ENGINE_AUTO,
+    trocr_image: Optional[Image.Image] = None,
 ) -> OCRPageResult:
     """
-    Run local Tesseract OCR on a preprocessed page image.
+    Run local OCR on a page image.
 
-    Handwriting Recognition uses LSTM OEM 1 with block segmentation (PSM 6) and
-    tuned DPI metadata; Printed Text OCR uses automatic page segmentation (PSM 3).
+    - For Handwriting Recognition (English) with TrOCR enabled/Auto: uses OpenCV line
+      segmentation + Microsoft TrOCR (`microsoft/trocr-base-handwritten`).
+    - For Printed Text OCR or non-English Tesseract languages: uses Tesseract v5 LSTM.
     """
+    if should_use_trocr(ocr_engine, recognition_mode, language):
+        target_img = trocr_image if trocr_image is not None else image
+        trocr_res = recognize_handwriting_trocr(target_img, model_id=TROCR_MODEL_ID)
+        return OCRPageResult(
+            text=trocr_res.text,
+            duration_sec=trocr_res.duration_sec,
+            engine_name=f"TrOCR ({trocr_res.model_id}, {trocr_res.line_count} line(s))",
+            language="eng",
+            warning=trocr_res.warning,
+        )
+
     binary = resolve_tesseract_binary()
     if not binary:
         raise RuntimeError(
-            "Tesseract OCR executable was not found. Install Tesseract OCR or set TESSERACT_CMD in .env."
+            "Tesseract OCR executable was not found. Install Tesseract OCR or use TrOCR Handwriting mode."
         )
 
     installed = get_installed_languages()
@@ -143,7 +202,7 @@ def recognize_page_image(
     return OCRPageResult(
         text=cleaned_text,
         duration_sec=elapsed,
-        engine_name="Tesseract OCR (Local)",
+        engine_name=ENGINE_TESSERACT,
         language=language,
         warning=warning,
     )

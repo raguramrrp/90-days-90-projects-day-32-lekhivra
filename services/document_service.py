@@ -39,9 +39,14 @@ from ocr.document_loader import (
     save_uploaded_bytes,
     validate_uploaded_file,
 )
-from ocr.engine import recognize_page_image
+from ocr.engine import ENGINE_AUTO, recognize_page_image
 from ocr.field_extractor import extract_structured_fields
-from ocr.preprocessing import crop_image_percent, preprocess_image, rotate_image
+from ocr.preprocessing import (
+    crop_image_percent,
+    preprocess_for_handwriting_trocr,
+    preprocess_image,
+    rotate_image,
+)
 
 
 def resolve_preprocessing_options(
@@ -59,7 +64,7 @@ def ingest_uploaded_document(
     filename: str,
     file_bytes: bytes,
     category: str = "General",
-    ocr_engine: str = "Tesseract OCR (Local)",
+    ocr_engine: str = ENGINE_AUTO,
     recognition_mode: str = "Handwriting Recognition",
     language: str = "eng",
     preprocessing_preset: str = "Handwritten Notes",
@@ -125,6 +130,7 @@ def ingest_uploaded_document(
 
 def process_document_ocr(
     document_id: int,
+    ocr_engine: Optional[str] = None,
     recognition_mode: Optional[str] = None,
     language: Optional[str] = None,
     preprocessing_preset: Optional[str] = None,
@@ -143,6 +149,7 @@ def process_document_ocr(
     if doc is None:
         raise ValueError(f"Document #{document_id} not found.")
 
+    engine = ocr_engine or doc.ocr_engine or ENGINE_AUTO
     mode = recognition_mode or doc.recognition_mode
     lang = language or doc.language
     preset = preprocessing_preset or doc.preprocessing_preset
@@ -155,6 +162,7 @@ def process_document_ocr(
         document_id,
         db_path=db_path,
         status="Processing",
+        ocr_engine=engine,
         recognition_mode=mode,
         language=lang,
         preprocessing_preset=preset,
@@ -192,6 +200,7 @@ def process_document_ocr(
                     working = crop_image_percent(working, *crop_box)
 
                 processed_img, _meta = preprocess_image(working, opts)
+                trocr_img = preprocess_for_handwriting_trocr(working, opts)
                 proc_path = doc_proc_dir / f"page_{page.page_number:03d}_proc.png"
                 processed_img.save(proc_path, format="PNG")
 
@@ -199,6 +208,8 @@ def process_document_ocr(
                     processed_img,
                     recognition_mode=mode,
                     language=lang,
+                    ocr_engine=engine,
+                    trocr_image=trocr_img,
                 )
 
             if ocr_res.warning:

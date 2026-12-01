@@ -149,3 +149,43 @@ def preprocess_image(
         "skew_angle_deg": round(skew_detected, 2),
         "processed_size": (gray.shape[1], gray.shape[0]),
     }
+
+
+def preprocess_for_handwriting_trocr(
+    image: Image.Image,
+    options: dict[str, Any] | None = None,
+) -> Image.Image:
+    """
+    Prepare a natural RGB/grayscale image for TrOCR handwriting recognition.
+
+    Applies optional denoising, CLAHE luminance contrast enhancement, and deskewing
+    while preserving anti-aliased pen strokes (avoiding harsh binary thresholding).
+    """
+    opts = options or {}
+    bgr = pil_to_bgr(image)
+
+    if opts.get("noise_reduction", True):
+        bgr = cv2.bilateralFilter(bgr, d=5, sigmaColor=35, sigmaSpace=35)
+
+    if opts.get("contrast_enhancement", True):
+        lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB)
+        l_chan, a_chan, b_chan = cv2.split(lab)
+        clahe = cv2.createCLAHE(clipLimit=1.8, tileGridSize=(8, 8))
+        l_chan = clahe.apply(l_chan)
+        bgr = cv2.cvtColor(cv2.merge((l_chan, a_chan, b_chan)), cv2.COLOR_LAB2BGR)
+
+    if opts.get("deskew", True):
+        gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+        angle = estimate_skew_angle(gray)
+        if angle != 0.0:
+            h, w = bgr.shape[:2]
+            matrix = cv2.getRotationMatrix2D((w // 2, h // 2), angle, 1.0)
+            bgr = cv2.warpAffine(
+                bgr,
+                matrix,
+                (w, h),
+                flags=cv2.INTER_CUBIC,
+                borderMode=cv2.BORDER_REPLICATE,
+            )
+
+    return bgr_to_pil(bgr)

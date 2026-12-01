@@ -7,7 +7,7 @@ import streamlit as st
 from components.status_badge import render_status_badge_html
 from config.settings import DOCUMENT_CATEGORIES, PREPROCESSING_PRESETS
 from database.repository import get_all_settings, list_batch_items
-from ocr.engine import get_engine_diagnostics, get_language_options
+from ocr.engine import get_available_engines, get_engine_diagnostics, get_language_options
 from services.batch_service import enqueue_and_run_batch, remove_batch_item, retry_batch_item
 
 
@@ -16,6 +16,7 @@ def render_batch_processing_page(search_query: str = "") -> None:
     settings = get_all_settings()
     diag = get_engine_diagnostics()
     lang_options = get_language_options()
+    engines = get_available_engines()
 
     with st.container(border=True):
         st.markdown('<div class="lekhivra-section-heading" style="margin-bottom:8px;">Batch Configuration & Multi-File Upload</div>', unsafe_allow_html=True)
@@ -29,9 +30,12 @@ def render_batch_processing_page(search_query: str = "") -> None:
 
         c1, c2, c3, c4 = st.columns(4)
         with c1:
+            def_eng = settings.get("default_ocr_engine", engines[0])
+            eng_idx = engines.index(def_eng) if def_eng in engines else 0
             engine = st.selectbox(
                 "Recognition Engine",
-                options=["Tesseract OCR (Local)"],
+                options=engines,
+                index=eng_idx,
                 key="batch_engine",
             )
         with c2:

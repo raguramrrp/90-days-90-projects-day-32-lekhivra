@@ -2,7 +2,7 @@
 
 > **From handwritten pages to searchable, structured digital information.**
 
-LEKHIVRA is a local-first, privacy-focused document intelligence platform built with **Streamlit**, **OpenCV**, **Tesseract OCR (v5 LSTM)**, **PyPDFium2**, **Plotly**, and **SQLite**. It converts scanned handwritten notes, intake forms, meeting minutes, and multi-page PDF documents into editable transcriptions with structured field extraction, revision audit trails, batch processing, and real-time operational analytics.
+LEKHIVRA is a local-first, privacy-focused document intelligence platform built with **Streamlit**, **OpenCV**, **Microsoft TrOCR (`microsoft/trocr-base-handwritten`)**, **Tesseract OCR (v5 LSTM)**, **PyPDFium2**, **Plotly**, and **SQLite**. It converts scanned handwritten notes, cursive forms, meeting minutes, and multi-page PDF documents into editable transcriptions with structured field extraction, revision audit trails, batch processing, and real-time operational analytics.
 
 ---
 
@@ -23,7 +23,7 @@ LEKHIVRA solves this by combining **adaptive OpenCV document preprocessing**, **
 - **7-Page Coherent Workspace Shell:** Fixed sidebar navigation (`Overview`, `Workspace`, `Transcription`, `Archive`, `Batch Processing`, `Analytics`, `Settings`), compact top header with global search, live notifications popover, and profile menu.
 - **Real OpenCV Preprocessing Pipeline:** Grayscale upscaling, Non-Local Means denoising, CLAHE contrast enhancement, contour-based skew estimation & deskewing, adaptive Gaussian & Otsu thresholding, 90° rotation, and percentage region cropping.
 - **Multi-Format Document Ingestion:** Supports `JPG`, `JPEG`, `PNG`, `TIFF` (including multi-frame TIFF), and multi-page `PDF` via `pypdfium2`.
-- **Dynamic OCR Capability Detection:** Automatically discovers installed Tesseract binaries and `tessdata` language packs (`eng`, plus any additional installed packs such as `tam`).
+- **Dual-Engine Local Recognition:** Uses **OpenCV horizontal line segmentation + Microsoft TrOCR (`microsoft/trocr-base-handwritten`)** via PyTorch/Transformers for cursive and natural handwriting recognition, and **Tesseract OCR v5** for printed text and multilingual `tessdata` packs.
 - **Side-by-Side Transcription Editor:** Synchronized page viewer paired with editable transcriptions, read-only original AI output, unified diff comparison, timestamped correction history, and automatic structured entity extraction (`Name`, `Date`, `Phone`, `Email`).
 - **Archive & Batch Processing:** Searchable, filterable, sortable, paginated document repository plus sequential multi-file batch queue with retry and failure removal.
 - **Database-Backed Analytics & Exports:** Plotly charts built strictly from persisted SQLite metrics (no fabricated accuracy or hard-coded numbers) and multi-format exports (`TXT`, `JSON`, `CSV`, `MD`, `PDF`).
@@ -63,7 +63,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed module responsibil
 
 - **Frontend / App Framework:** Streamlit, Plotly, Custom CSS Theme (`assets/styles.css`)
 - **Image Preprocessing & PDF Rendering:** OpenCV (`opencv-python-headless`), Pillow, `pypdfium2`, `pdfplumber`
-- **OCR Engine:** Tesseract OCR v5 (`pytesseract`)
+- **OCR & Handwriting AI:** Microsoft TrOCR (`microsoft/trocr-base-handwritten` via PyTorch & Hugging Face `transformers`), Tesseract OCR v5 (`pytesseract`)
 - **Persistence & Reporting:** SQLAlchemy + SQLite, Pandas, NumPy, ReportLab
 - **Testing:** `pytest`, `streamlit.testing.v1.AppTest`
 

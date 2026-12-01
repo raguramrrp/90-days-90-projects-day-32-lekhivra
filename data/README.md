@@ -10,9 +10,9 @@ No private, copyrighted, or external third-party documents are included.
 
 | Filename | Format | Pages | Category | Purpose |
 |---|---|---|---|---|
-| `Lecture_Notes_AI_Systems.png` | PNG | 1 | Academic Notes | Ruled-paper handwritten-style ML lecture note with email & phone |
-| `Intake_Registration_Form.png` | PNG | 1 | Forms | Handwritten-style intake form with Applicant Name, Date, Phone, Email |
-| `Sprint_Review_Minutes.jpg` | JPG | 1 | Meeting Notes | Slightly skewed meeting minutes for deskew & faded-document preset testing |
+| `Lecture_Notes_AI_Systems.png` | PNG | 1 | Academic Notes | Ruled-paper handwriting-style (`Segoe Print`) ML lecture note with email & phone |
+| `Intake_Registration_Form.png` | PNG | 1 | Forms | Cursive handwriting (`Segoe Script`) intake form with Applicant Name, Date, Phone, Email |
+| `Sprint_Review_Minutes.jpg` | JPG | 1 | Meeting Notes | Slightly skewed cursive (`Segoe Script`) meeting minutes for deskew & TrOCR testing |
 | `Field_Inspection_Summary.pdf` | PDF | 2 | Reports | Multi-page printed PDF report rendered via `pypdfium2` |
 
 ## Regeneration

@@ -15,7 +15,8 @@ from database.repository import (
     get_all_settings,
     save_settings,
 )
-from ocr.engine import get_engine_diagnostics, get_language_options
+from ocr.engine import get_available_engines, get_engine_diagnostics, get_language_options
+from ocr.trocr_engine import load_trocr_model
 from services.analytics_service import compute_dashboard_kpis, get_storage_usage_stats
 
 
@@ -23,6 +24,7 @@ def render_settings_page(search_query: str = "") -> None:
     """Render Page 7 — Settings."""
     settings = get_all_settings()
     diag = get_engine_diagnostics()
+    engines = get_available_engines()
     lang_options = get_language_options()
     storage_stats = get_storage_usage_stats(STORAGE_DIR)
     kpis = compute_dashboard_kpis()
@@ -33,9 +35,11 @@ def render_settings_page(search_query: str = "") -> None:
         # Recognition Settings
         with st.container(border=True):
             st.markdown('<div class="lekhivra-section-heading" style="margin-bottom:8px;">Recognition Settings</div>', unsafe_allow_html=True)
+            def_eng = settings.get("default_ocr_engine", engines[0])
             rec_engine = st.selectbox(
                 "Default OCR Engine",
-                options=["Tesseract OCR (Local)"],
+                options=engines,
+                index=engines.index(def_eng) if def_eng in engines else 0,
                 key="set_ocr_engine",
             )
             rec_mode = st.selectbox(
@@ -67,10 +71,22 @@ def render_settings_page(search_query: str = "") -> None:
 
             st.markdown("**Model Configuration & Supported Languages**")
             st.caption(
-                f"Engine Status: **{'Available' if diag['available'] else 'Not Found'}** • "
+                f"Tesseract OCR: **{'Available' if diag['tesseract_available'] else 'Not Found'}** • "
                 f"Version: **{diag['version']}** • "
                 f"Binary: `{diag['binary_path']}`"
             )
+            trocr_state = (
+                "Cached locally"
+                if diag.get("trocr_cached")
+                else ("Ready (downloads on first use)" if diag.get("trocr_available") else "PyTorch/Transformers missing")
+            )
+            st.caption(f"Handwriting AI (TrOCR): **{trocr_state}** • Model: `{diag.get('trocr_model_id')}`")
+            if diag.get("trocr_available") and not diag.get("trocr_cached"):
+                if st.button("Download / Cache TrOCR Handwriting Model", key="set_cache_trocr"):
+                    with st.spinner("Downloading microsoft/trocr-base-handwritten..."):
+                        load_trocr_model(str(diag.get("trocr_model_id")))
+                    st.success("TrOCR handwriting model cached locally.")
+                    st.rerun()
             installed_str = ", ".join(diag["languages"]) if diag["languages"] else "None"
             st.caption(f"Detected tessdata languages: `{installed_str}` (Add `.traineddata` files such as `tam.traineddata` to Tesseract's `tessdata` folder to enable additional languages.)")
 
