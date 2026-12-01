@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Open document pages -->
+  <path d="M10 46C10 44.343 11.343 43 13 43H29C30.657 43 32 44.343 32 46V52C32 52 25 49 13 50C11.343 50 10 48.657 10 47V46Z" fill="#E8F2FC" stroke="#174F75" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M54 46C54 44.343 52.657 43 51 43H35C33.343 43 32 44.343 32 46V52C32 52 39 49 51 50C52.657 50 54 48.657 54 47V46Z" fill="#F2F7FD" stroke="#174F75" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M14 39L28 41M14 34L27 36" stroke="#267EAD" stroke-width="2" stroke-linecap="round"/>
+  <!-- Feather quill -->
+  <path d="M44 10C35 12 28 20 26 32L24 41L31 37C41 32 47 22 44 10Z" fill="#25A58B" fill-opacity="0.18" stroke="#174F75" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M24 41C29 31 35 22 43 13" stroke="#25A58B" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M35 20L40 20M31 26L37 26" stroke="#174F75" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,560 @@
+/* LEKHIVRA Central Design System & Theme
+ * Tokens strictly aligned with the LEKHIVRA SaaS visual specification.
+ * Flat surfaces, thin borders, no gradients, no purple, no neon/glow.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap');
+
+:root {
+    --bg-main: #F7F9FC;
+    --bg-surface: #FFFFFF;
+    --bg-secondary: #F0F5FA;
+    --text-primary: #172B4D;
+    --text-secondary: #52657D;
+    --text-muted: #8292A6;
+    --blue-primary: #174F75;
+    --blue-secondary: #267EAD;
+    --blue-light: #E8F2FC;
+    --blue-pale: #F2F7FD;
+    --teal-accent: #25A58B;
+    --teal-light: #E7F7F3;
+    --border-color: #DFE8F1;
+    --status-success: #15966B;
+    --status-warning: #D58A26;
+    --status-danger: #D34D4D;
+    --status-info: #337CC2;
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+    --shadow-subtle: 0 1px 3px rgba(23, 43, 77, 0.04);
+}
+
+html, body, [class*="css"], .stApp {
+    font-family: 'Inter', 'Noto Sans Tamil', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    background-color: var(--bg-main) !important;
+    color: var(--text-primary) !important;
+}
+
+/* Tamil & multilingual safe line-height so glyphs never clip */
+textarea, input, p, span, div, td, th {
+    line-height: 1.55;
+}
+
+/* Hide Streamlit chrome clutter while keeping sidebar toggle functional */
+#MainMenu { visibility: hidden; }
+footer { visibility: hidden; }
+[data-testid="stToolbar"] {
+    right: 1rem;
+    top: 0.25rem;
+}
+header[data-testid="stHeader"] {
+    background-color: transparent !important;
+    height: 2.5rem;
+}
+
+/* Main workspace padding */
+.main .block-container,
+[data-testid="stMainBlockContainer"] {
+    padding-top: 1rem !important;
+    padding-bottom: 2rem !important;
+    padding-left: 1.75rem !important;
+    padding-right: 1.75rem !important;
+    max-width: 1440px !important;
+}
+
+/* ========================
+   LEFT SIDEBAR SHELL
+   ======================== */
+section[data-testid="stSidebar"] {
+    background-color: var(--bg-surface) !important;
+    border-right: 1px solid var(--border-color) !important;
+    min-width: 236px !important;
+    max-width: 244px !important;
+}
+
+section[data-testid="stSidebar"] > div:first-child {
+    background-color: var(--bg-surface) !important;
+    padding-top: 1rem !important;
+    padding-left: 0.9rem !important;
+    padding-right: 0.9rem !important;
+    padding-bottom: 1rem !important;
+}
+
+.lekhivra-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 4px 14px 4px;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 14px;
+}
+
+.lekhivra-brand-logo {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.lekhivra-brand-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--blue-primary);
+    line-height: 1.15;
+}
+
+.lekhivra-brand-sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    line-height: 1.25;
+}
+
+/* Sidebar Navigation Buttons */
+section[data-testid="stSidebar"] div[data-testid="stButton"] {
+    margin-bottom: 4px;
+}
+
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button {
+    width: 100%;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    border-radius: var(--radius-sm) !important;
+    padding: 0.55rem 0.9rem !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    min-height: 40px !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    transition: background-color 0.15s ease, color 0.15s ease !important;
+    gap: 11px !important;
+}
+
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button > div {
+    width: auto !important;
+    margin: 0 !important;
+    text-align: left !important;
+}
+
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button[kind="secondary"] {
+    background-color: transparent !important;
+    color: var(--text-primary) !important;
+}
+
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button[kind="secondary"]:hover {
+    background-color: var(--bg-secondary) !important;
+    color: var(--blue-primary) !important;
+}
+
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button[kind="primary"] {
+    background-color: var(--blue-primary) !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+}
+
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button[kind="primary"]:hover {
+    background-color: #134263 !important;
+    color: #FFFFFF !important;
+}
+
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button:focus-visible {
+    outline: 2px solid var(--blue-secondary) !important;
+    outline-offset: 2px !important;
+}
+
+/* Sidebar bottom info card */
+.lekhivra-sidebar-tip {
+    margin-top: 22px;
+    background-color: var(--blue-pale);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px 14px 16px 14px;
+    text-align: center;
+}
+
+.lekhivra-sidebar-tip-icon {
+    width: 30px;
+    height: 30px;
+    margin: 0 auto 8px auto;
+    border-radius: 8px;
+    background-color: var(--blue-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.lekhivra-sidebar-tip-text {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.45;
+    margin: 0;
+}
+
+/* ========================
+   TOP HEADER BAR
+   ======================== */
+.lekhivra-header-bar {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 10px 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-subtle);
+}
+
+.lekhivra-breadcrumb {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+}
+
+.lekhivra-page-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    line-height: 1.25;
+}
+
+.lekhivra-page-subtitle {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin: 2px 0 0 0;
+}
+
+.lekhivra-avatar-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px 4px 4px;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+}
+
+.lekhivra-avatar-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: var(--blue-primary);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ========================
+   WELCOME BANNER (OVERVIEW)
+   ======================== */
+.st-key-ov_welcome_banner {
+    background-color: var(--blue-light) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-lg) !important;
+    padding: 20px 24px !important;
+    margin-bottom: 14px !important;
+}
+
+.lekhivra-welcome-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 6px 0;
+    line-height: 1.2;
+}
+
+.lekhivra-welcome-sub {
+    font-size: 14.5px;
+    color: var(--text-secondary);
+    margin: 0 0 14px 0;
+}
+
+.lekhivra-welcome-art {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* ========================
+   CARDS & METRICS
+   ======================== */
+.lekhivra-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    box-shadow: var(--shadow-subtle);
+    margin-bottom: 14px;
+}
+
+.lekhivra-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.lekhivra-section-heading {
+    font-size: 17.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lekhivra-metric-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    box-shadow: var(--shadow-subtle);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 82px;
+}
+
+.lekhivra-metric-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.lekhivra-metric-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 2px;
+}
+
+.lekhivra-metric-value-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.lekhivra-metric-value {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.15;
+}
+
+.lekhivra-metric-note {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* ========================
+   STATUS & CATEGORY BADGES
+   ======================== */
+.lekhivra-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.lekhivra-badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.lekhivra-cat-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+/* ========================
+   PRIVACY CARD & UPLOAD BOX
+   ======================== */
+.lekhivra-privacy-card {
+    background-color: var(--teal-light);
+    border: 1px solid #C6EAE0;
+    border-radius: var(--radius-md);
+    padding: 18px;
+    min-height: 162px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.lekhivra-privacy-title {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 8px 0 4px 0;
+}
+
+.lekhivra-privacy-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.lekhivra-empty-state {
+    background-color: var(--blue-pale);
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 24px 20px;
+    text-align: center;
+    color: var(--text-secondary);
+    margin: 8px 0;
+}
+
+/* ========================
+   BUTTONS & FORM CONTROLS
+   ======================== */
+div[data-testid="stButton"] > button,
+div[data-testid="stDownloadButton"] > button {
+    border-radius: var(--radius-sm) !important;
+    min-height: 38px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+
+div[data-testid="stButton"] > button[kind="primary"],
+div[data-testid="stDownloadButton"] > button[kind="primary"] {
+    background-color: var(--blue-primary) !important;
+    border-color: var(--blue-primary) !important;
+    color: #FFFFFF !important;
+}
+
+div[data-testid="stButton"] > button[kind="primary"]:hover {
+    background-color: #134263 !important;
+    border-color: #134263 !important;
+}
+
+div[data-testid="stButton"] > button[kind="secondary"],
+div[data-testid="stDownloadButton"] > button[kind="secondary"] {
+    background-color: var(--bg-surface) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-primary) !important;
+}
+
+div[data-testid="stButton"] > button[kind="secondary"]:hover,
+div[data-testid="stDownloadButton"] > button[kind="secondary"]:hover {
+    background-color: var(--bg-secondary) !important;
+    border-color: var(--blue-secondary) !important;
+    color: var(--blue-primary) !important;
+}
+
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 2px solid var(--blue-secondary) !important;
+    outline-offset: 2px !important;
+}
+
+/* Streamlit bordered containers */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: var(--bg-surface) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: var(--shadow-subtle) !important;
+}
+
+/* File uploader clean surface */
+section[data-testid="stFileUploaderDropzone"] {
+    background-color: var(--blue-pale) !important;
+    border: 1.5px dashed #B9CDE0 !important;
+    border-radius: var(--radius-md) !important;
+}
+
+/* Data tables */
+.lekhivra-table-row {
+    border-bottom: 1px solid var(--border-color);
+    padding: 8px 4px;
+    align-items: center;
+}
+
+.lekhivra-table-header {
+    border-bottom: 1px solid var(--border-color);
+    padding: 6px 4px 8px 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+/* ========================
+   RESPONSIVE BREAKPOINTS
+   1440px, 1366px, 1024px, 768px, 390px
+   ======================== */
+@media (max-width: 1199px) {
+    .main .block-container,
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 1.1rem !important;
+        padding-right: 1.1rem !important;
+    }
+    .lekhivra-welcome-banner {
+        padding: 18px 20px;
+    }
+    .lekhivra-welcome-title {
+        font-size: 23px;
+    }
+}
+
+@media (max-width: 900px) {
+    .main .block-container,
+    [data-testid="stMainBlockContainer"] {
+        padding-top: 3rem !important;
+    }
+    .lekhivra-welcome-art {
+        display: none;
+    }
+    .lekhivra-metric-value {
+        font-size: 23px;
+    }
+    /* Stack horizontal Streamlit columns gracefully on tablet/mobile */
+    div[data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+        gap: 0.65rem !important;
+    }
+}
+
+@media (max-width: 600px) {
+    .main .block-container,
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+    }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        min-width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+    .lekhivra-welcome-title {
+        font-size: 21px;
+    }
+    .lekhivra-page-title {
+        font-size: 18px;
+    }
+    .lekhivra-metric-card {
+        padding: 12px 14px;
+    }
+}
